@@ -1,3 +1,17 @@
+# Base de datos: nunca se sube (son cientos de MB)
 /DataBase/hecho.csv
 /DataBase/
+
+# Llave privada de firma del catalogo OKF. NUNCA se sube.
+chat/keys/*.key
+chat/keys/*.pem
+chat/keys/*.private.*
+
+# Python
 __pycache__/
+*.pyc
+
+# Claves del proveedor LLM. NUNCA se sube.
+chat/.env
+.env
+.env.local
