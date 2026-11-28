@@ -10,6 +10,9 @@ chat/keys/*.private.*
 # Python
 __pycache__/
 *.pyc
+indecol_venv/
+.venv/
+venv/
 
 # Claves del proveedor LLM. NUNCA se sube.
 chat/.env

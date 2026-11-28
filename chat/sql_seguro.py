@@ -41,6 +41,9 @@ COLUMNAS_PERMITIDAS = {
 # Columnas que NO se pueden agregar ni proyectar.
 COLUMNAS_VETADAS = {"cantidad", "es_duplicado"}
 
+# Columnas cuyo nombre lleva acento: el modelo suele entrecomillarlas mal.
+COLUMNAS_CON_ACENTO = {"año"}
+
 TIMEOUT_SEGUNDOS = 10
 
 
@@ -141,6 +144,19 @@ class EjecutorDuckDB:
                     "Usa 'casos' (registros) o 'cantidad_incautada' (gramos)."
                 )
 
+        # Comilla SIMPLE sobre una columna con acento: DuckDB lo toma como
+        # una constante de texto, no como una columna. La consulta se
+        # ejecuta y devuelve datos que NO son los que se piden, en silencio.
+        # Se rechaza con un mensaje claro.
+        for columna in COLUMNAS_CON_ACENTO:
+            if re.search(rf"'{columna}'", texto):
+                raise SqlRechazado(
+                    f"La columna '{columna}' debe ir entre comillas dobles "
+                    f'(""), no simples: WHERE "{columna}" = \'2024\'. '
+                    "Con comillas simples DuckDB lo lee como texto fijo y "
+                    "el filtro no se aplica."
+                )
+
         # LIMIT obligatorio.
         if not re.search(r"\blimit\s+\d+", texto, re.I):
             raise SqlRechazado("La consulta debe incluir LIMIT.")
@@ -153,6 +169,24 @@ class EjecutorDuckDB:
             if bajo in PROHIBIDAS:
                 continue
         return texto
+
+    # ------------------------------------------------------------------ #
+    # Consulta auxiliar
+    # ------------------------------------------------------------------ #
+    def valores_distintos(self, columna: str) -> list[str]:
+        """Lista los valores distintos de una columna. Solo lectura.
+
+        Se usa para conocer los municipios reales de la base, con su forma
+        exacta ('BARRANQUILLA (CT)'), y no inventar los nombres.
+        """
+        if columna.lower() not in COLUMNAS_PERMITIDAS:
+            raise SqlRechazado(f"Columna no permitida: {columna}")
+        self._preparar()
+        consulta = (
+            f"SELECT DISTINCT {columna} FROM {self.ultima_fuente} LIMIT 20000"
+        )
+        cursor = self.conexion.execute(consulta)
+        return [str(fila[0]) for fila in cursor.fetchall() if fila[0]]
 
     # ------------------------------------------------------------------ #
     # Ejecucion

@@ -179,3 +179,34 @@ bash scripts/probar_firma_okf.sh             # prueba de alteracion
 ```
 
 La llave privada esta en `chat/keys/` y **nunca se sube** (`.gitignore`).
+
+## Hook anti-basura (pre-commit)
+
+Bloquea el commit si los archivos en stage traen caracteres CJK, cirilicos,
+arabes, hebreos o emojis que no son del sitio. Se instala asi:
+
+```bash
+cp scripts/pre-commit-anti-basura.sh .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
+```
+
+El hook vive en `.git/hooks/`, que **no se versiona**: por eso el original esta
+en `scripts/` para poder compartirlo. Para probarlo sin commitear nada:
+
+```bash
+sh scripts/pre-commit-anti-basura.sh
+```
+
+Los simbolos tipograficos que el sitio usa a proposito (flechas, comillas
+angulares, raya, grado, `×`, `º`...) estan en la lista blanca; lo que se
+bloquea es la basura real.
+
+## Pruebas
+
+```bash
+indecol_venv/bin/python chat/pruebas/probar_preguntas.py
+```
+
+Hace las 5 preguntas de referencia contra el backend que este corriendo en
+`127.0.0.1:8000` y muestra la respuesta, el numero, el SQL y el hash del
+catalogo de cada una.

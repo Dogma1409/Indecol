@@ -97,12 +97,16 @@ class Catalogo:
     ruta: Path | None = None
 
     # ------------------------------------------------------------------ #
-    def buscar_delito(self, texto: str) -> list[Delito]:
-        """Busca delitos por nombre o sinonimo. Devuelve los que coinciden.
+    def buscar_delito_puntuado(
+        self, texto: str
+    ) -> list[tuple[int, Delito]]:
+        """Busca delitos por nombre o sinonimo, con su puntuacion.
 
-        Palabras genericas ("delito", "casos", "total", "cuantos") no cuentan
-        como coincidencia: si solo aparece una de esas, no hay ningun delito
-        que encaje.
+        La puntuacion dice que tan fuerte es la coincidencia: 100 es el
+        nombre oficial del delito escrito tal cual, 95 un sinonimo completo,
+        85-92 una coincidencia parcial, y valores bajos (50) son palabras
+        sueltas en comun. El consumidor usa ese dato para no responder con
+        un delito equivocado.
         """
         consulta = normalize(texto)
         if not consulta:
@@ -150,7 +154,8 @@ class Catalogo:
                 # 3) Coincidencia por palabras significativas.
                 comunes = set(palabras_s) & set(palabras_consulta)
                 if not comunes:
-                    # Variantes verbales: "mato" ~ "matar".
+                    # Variantes verbales ("mato" ~ "matar") y plurales
+                    # ("hurtos" ~ "hurto").
                     for ps in palabras_s:
                         for pc in palabras_consulta:
                             if len(ps) >= 4 and len(pc) >= 4 and (
@@ -168,8 +173,19 @@ class Catalogo:
                 puntajes.append((mejor, delito))
         # Desempate: a igual puntuacion, el nombre mas corto (mas especifico).
         puntajes.sort(key=lambda item: (-item[0], len(item[1].nombre)))
-        return [d for _, d in puntajes]
+        return puntajes
 
+    # ------------------------------------------------------------------ #
+    def buscar_delito(self, texto: str) -> list[Delito]:
+        """Busca delitos por nombre o sinonimo. Devuelve los que coinciden.
+
+        Palabras genericas ("delito", "casos", "total", "cuantos") no cuentan
+        como coincidencia: si solo aparece una de esas, no hay ningun delito
+        que encaje.
+        """
+        return [delito for _, delito in self.buscar_delito_puntuado(texto)]
+
+    # ------------------------------------------------------------------ #
     def buscar_tematica(self, texto: str) -> list[Concepto]:
         consulta = normalize(texto)
         encontrados = []
@@ -232,16 +248,43 @@ def normalize(value: Any) -> str:
     return "".join(c for c in text if not unicodedata.combining(c)).casefold().strip()
 
 
+def _singular(palabra: str) -> str:
+    """'hurtos' -> 'hurto'. Tolerancia minima a plurales.
+
+    Se usa solo para COMPARAR, nunca para guardar. 'comercios' -> 'comercio',
+    'hurtos' -> 'hurto'. Palabras de 3 letras o menos no se tocan ('mes',
+    'pais'), y las terminadas en 'ss' tampoco ('agres' no es 'agr').
+    """
+    if len(palabra) > 3 and palabra.endswith("s") and not palabra.endswith("ss"):
+        return palabra[:-1]
+    return palabra
+
+
 def _frase_contiene(texto: str, frase: str) -> bool:
     """True si la frase aparece en el texto como secuencia de palabras.
 
     'hurto a personas' aparece en 'cuantos casos de hurto a personas hubo'
     -> True. Pero 'hurto' NO aparece en 'hurto a personas' como frase
     completa, para no hacer match a medias.
+
+    Se toleran los plurales: 'hurtos a comercio' encaja con 'hurto a
+    comercio', porque el usuario escribe en plural y el catalogo usa el
+    nombre oficial en singular.
     """
     if not frase or not texto:
         return False
-    return f" {frase} " in f" {texto} "
+    palabras_texto = texto.split()
+    palabras_frase = frase.split()
+    if len(palabras_frase) > len(palabras_texto):
+        return False
+    for inicio in range(len(palabras_texto) - len(palabras_frase) + 1):
+        trozo = palabras_texto[inicio:inicio + len(palabras_frase)]
+        if all(
+            a == b or _singular(a) == _singular(b)
+            for a, b in zip(trozo, palabras_frase)
+        ):
+            return True
+    return False
 
 
 def sha256_file(path: Path) -> str:
