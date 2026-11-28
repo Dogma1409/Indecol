@@ -23,7 +23,9 @@ from typing import Any
 # Configuracion desde el entorno.
 BASE_URL = os.environ.get("LLM_BASE_URL", "https://openrouter.ai/api/v1").rstrip("/")
 API_KEY = os.environ.get("LLM_API_KEY", "").strip()
-MODELO = os.environ.get("LLM_MODEL", "openai/gpt-oss-120b:free")
+# El slug ":free" de gpt-oss-120b ya no existe en OpenRouter (responde 404:
+# "This model is unavailable for free"). El proveedor indica este slug.
+MODELO = os.environ.get("LLM_MODEL", "openai/gpt-oss-120b")
 TIMEOUT_S = int(os.environ.get("LLM_TIMEOUT", "60"))
 MAX_TOKENS = int(os.environ.get("LLM_MAX_TOKENS", "1200"))
 

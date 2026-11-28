@@ -44,7 +44,37 @@ COLUMNAS_VETADAS = {"cantidad", "es_duplicado"}
 # Columnas cuyo nombre lleva acento: el modelo suele entrecomillarlas mal.
 COLUMNAS_CON_ACENTO = {"año"}
 
+# Columnas cuyos valores estan en MAYUSCULAS en la base ('HURTO A PERSONAS',
+# 'BARRANQUILLA (CT)'). El modelo los escribe como los ve en el catalogo
+# ('Hurto a Comercio'), y la comparacion no trae nada: la consulta responde
+# 0 filas sin avisar. Se normaliza el LITERAL, no la columna, para no
+# perder el indice.
+COLUMNAS_EN_MAYUSCULAS = {"delito", "tematica", "departamento", "municipio", "mes"}
+
 TIMEOUT_SEGUNDOS = 10
+
+
+def _normalizar_mayusculas(sql: str) -> str:
+    """Sube a mayusculas los literales de las columnas que en la base lo estan.
+
+    En la base, `delito`, `tematica`, `departamento`, `municipio` y `mes`
+    guardan sus valores en mayusculas ('HURTO A PERSONAS'). El modelo los
+    escribe como aparecen en el catalogo ('Hurto a Comercio') y la
+    comparacion no trae nada: la consulta responde 0 filas sin avisar.
+
+    Se normaliza solo el literal de la comparacion, no la columna, para no
+    perder el indice.
+    """
+    def subir(m: re.Match[str]) -> str:
+        return m.group(1) + m.group(2).upper() + m.group(3)
+
+    patron = re.compile(
+        r"(\b(?:" + "|".join(sorted(COLUMNAS_EN_MAYUSCULAS)) + r")\b\s*=\s*')"
+        r"([^']*)"
+        r"(')",
+        re.IGNORECASE,
+    )
+    return patron.sub(subir, sql)
 
 
 class SqlRechazado(ValueError):
@@ -156,6 +186,11 @@ class EjecutorDuckDB:
                     "Con comillas simples DuckDB lo lee como texto fijo y "
                     "el filtro no se aplica."
                 )
+
+        # Valores en MAYUSCULAS: el modelo escribe 'Hurto a Comercio' donde
+        # la base tiene 'HURTO A COMERCIO'. Se sube el literal a mayusculas
+        # para que el filtro funcione, en vez de devolver 0 filas en silencio.
+        texto = _normalizar_mayusculas(texto)
 
         # LIMIT obligatorio.
         if not re.search(r"\blimit\s+\d+", texto, re.I):

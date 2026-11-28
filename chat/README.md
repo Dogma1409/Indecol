@@ -36,10 +36,15 @@ cp chat/.env.example chat/.env
 ```ini
 LLM_BASE_URL=https://openrouter.ai/api/v1
 LLM_API_KEY=sk-or-v1-...
-LLM_MODEL=openai/gpt-oss-120b:free
+LLM_MODEL=openai/gpt-oss-120b
 ```
 
 `chat/.env` esta en `.gitignore`: **nunca se sube**.
+
+> Nota sobre el modelo: el slug `openai/gpt-oss-120b:free` ya no existe en
+> OpenRouter (responde 404: "This model is unavailable for free"). El
+> proveedor indica usar `openai/gpt-oss-120b`, que es el mismo modelo sin
+> el flag `:free` y consume credito de la cuenta.
 
 ### Con Ollama en local
 
@@ -127,7 +132,7 @@ curl -s http://127.0.0.1:8000/preguntar \
   "conceptos_okf": ["delitos/hurto-a-personas.md"],
   "hash_manifiesto": "262c519d07e1d471406362d6d0b9f07c...",
   "segundos": 0.02,
-  "modelo": "openai/gpt-oss-120b:free",
+  "modelo": "openai/gpt-oss-120b",
   "modo": "stub"
 }
 ```
@@ -163,7 +168,7 @@ INDECOL_EN_MEMORIA=0
 |:---|:---|:---|
 | `LLM_BASE_URL` | `https://openrouter.ai/api/v1` | URL del proveedor (compatible con OpenAI) |
 | `LLM_API_KEY` | *(vacia)* | Clave. Vacia = modo stub |
-| `LLM_MODEL` | `openai/gpt-oss-120b:free` | Modelo a consultar |
+| `LLM_MODEL` | `openai/gpt-oss-120b` | Modelo a consultar |
 | `LLM_TIMEOUT` | `60` | Segundos de espera al proveedor |
 | `LLM_MAX_TOKENS` | `1200` | Tokens maximos de la respuesta |
 | `INDECOL_CATALOGO` | `chat/catalogo-okf` | Ruta del catalogo OKF firmado |
