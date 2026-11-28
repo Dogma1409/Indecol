@@ -6,16 +6,17 @@
 # usa a proposito (flechas, comillas angulares, raya, punto medio, grado,
 # signos de interrogacion) para que el hook no bloquee trabajo valido.
 #
-# `×` (multiplicacion) y `º` (ordinal) los usa upstream/main desde la
-# pagina de Historia delictiva y la ficha de delitos. Si no estan aqui,
-# el hook bloquea cualquier commit que toque esos archivos.
+# `×` (multiplicacion), `º` (ordinal) y `­` (guion suave) los usa
+# upstream/main: los dos primeros en la pagina de Historia delictiva y la
+# ficha de delitos, el tercero en js/silabas.js para partir sílabas. Si no
+# estan aqui, el hook bloquea cualquier commit que toque esos archivos.
 #
 # Este hook vive en .git/hooks/ y NO se versiona. Para compartirlo, dejalo
 # en scripts/ y documenta el comando de instalacion en el README.
 #
 #   sh .git/hooks/pre-commit
 
-PROHIBIDO='[^\x00-\x7FáéíóúÁÉÍÓÚñÑüÜ¿¡°×º–—·“”‘’…«»←→↗↑↓⇧⇩⇦⇒⇐⇔↔•●○▪▫✓✔✕✖≈≤≥≠±∞☰⋮⋯※¶§†‡−–—🚔💰🛡️💻🏛️🔗🏠🌳🚦📊🔴🟢🟡🔵⚫⚪]'
+PROHIBIDO='[^\x00-\x7FáéíóúÁÉÍÓÚñÑüÜ¿¡°×º–—·“”‘’…«»←→↗↑↓⇧⇩⇦⇒⇐⇔↔•●○▪▫✓✔✕✖≈≤≥≠±∞☰⋮⋯※¶§†‡−–—🚔💰🛡️💻🏛️🔗🏠🌳🚦📊🔴🟢🟡🔵⚫⚪\x{00ad}]'
 
 # Sin archivos que revisar no hay nada que bloquear. Sin esta guarda,
 # `xargs -r` no ejecuta grep pero igual devuelve 0, y el `if` lo leeria
