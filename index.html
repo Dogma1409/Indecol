@@ -523,5 +523,26 @@ try {
 <script defer src="js/guia.js"></script>
 <script defer src="js/app.js"></script>
 <script defer src="js/silabas.js"></script>
+<button class="chat-bubble" id="chatToggle" type="button" aria-label="Abrir el chat de datos" aria-expanded="false" aria-controls="chatPanel">
+  <img src="assets/images/favicon.png" alt="">
+  <span class="chat-badge" id="chatBadge" hidden></span>
+</button>
+<section class="chat-panel" id="chatPanel" hidden aria-label="Chat de datos">
+  <header class="chat-head">
+    <div class="chat-head-txt">
+      <strong>Pregunta a los datos</strong>
+      <small id="chatEstado">Conectando…</small>
+    </div>
+    <button class="chat-close" id="chatClose" type="button" aria-label="Cerrar el chat">&times;</button>
+  </header>
+  <div class="chat-log" id="chatLog" role="log" aria-live="polite"></div>
+  <form class="chat-form" id="chatForm">
+    <label class="chat-sr" for="chatInput">Escribe tu pregunta</label>
+    <input class="chat-input" id="chatInput" type="text" autocomplete="off" maxlength="300" placeholder="¿Cuántos hurtos a personas hubo en 2024?">
+    <button class="chat-send" id="chatSend" type="submit" aria-label="Enviar la pregunta">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8z"/></svg>
+    </button>
+  </form>
+</section>
 </body>
 </html>
