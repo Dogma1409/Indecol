@@ -1889,3 +1889,200 @@ const INTRO={desde:CATALOGO.years[0]||2020,total:CATALOGO.totalCases};
  const h=location.hash.slice(1);let visto=null;try{visto=sessionStorage.getItem("indecol_intro")}catch(e){}
  if((!h||h==="inicio")&&!visto){focoAnterior=$("rpIntro");el.hidden=false;document.documentElement.classList.add("nos");resize();precargarCierre();$("ixCon").focus()}
 })();
+
+/* ==================== CHAT INDECOL - INICIO ==================== */
+/* ------------------------------------------------------------------ *
+ * Burbuja de chat: pregunta a los datos de Indecol.
+ *
+ * Llama a http://localhost:8000/preguntar. Si el backend no esta
+ * corriendo, muestra un aviso amable en vez de romperse.
+ * ------------------------------------------------------------------ */
+(() => {
+  // Se prueban las dos formas de llamar al backend: en Windows "localhost"
+  // puede resolver a IPv6 mientras el servidor escucha en IPv4.
+  const HOSTS = ["http://localhost:8000", "http://127.0.0.1:8000"];
+  let hostActivo = HOSTS[0];
+  const pedir = (ruta, opciones) => fetch(hostActivo + ruta, opciones);
+  const preguntar = (ruta, opciones) => pedir(ruta, opciones).catch(async error => {
+    const otro = HOSTS.find(h => h !== hostActivo);
+    if (!otro) throw error;
+    hostActivo = otro;
+    return fetch(hostActivo + ruta, opciones);
+  });
+
+  const boton = document.getElementById("chatToggle");
+  const panel = document.getElementById("chatPanel");
+  const log = document.getElementById("chatLog");
+  const form = document.getElementById("chatForm");
+  const input = document.getElementById("chatInput");
+  const enviar = document.getElementById("chatSend");
+  const cerrar = document.getElementById("chatClose");
+  const estado = document.getElementById("chatEstado");
+  if (!boton || !panel || !log || !form || !input || !enviar || !cerrar) return;
+
+  const esc = valor => String(valor ?? "").replace(/[&<>"']/g, caracter => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[caracter]));
+
+  let ocupado = false;
+  let abierto = false;
+
+  /* ---------------------------------------------------------------- */
+  /* Pintado del log                                                  */
+  /* ---------------------------------------------------------------- */
+  const Pintar = {};
+
+  Pintar.mensaje = (texto, clase = "is-bot", extra = "") => {
+    const nodo = document.createElement("div");
+    nodo.className = `chat-msg ${clase}`;
+    nodo.innerHTML = `<div>${esc(texto)}</div>${extra}`;
+    log.appendChild(nodo);
+    log.scrollTop = log.scrollHeight;
+    return nodo;
+  };
+
+  Pintar.detalle = (respuesta) => {
+    const partes = [];
+    if (respuesta.sql && respuesta.sql !== "catálogo") {
+      partes.push(`<div class="chat-meta"><b>Consulta</b><code>${esc(respuesta.sql)}</code></div>`);
+    } else if (respuesta.sql === "catálogo") {
+      partes.push(`<div class="chat-meta">Respondido con el catálogo OKF, sin consultar la base.</div>`);
+    }
+    if (respuesta.conceptos_okf && respuesta.conceptos_okf.length) {
+      partes.push(`<div class="chat-meta"><b>Conceptos</b> ${esc(respuesta.conceptos_okf.join(", "))}</div>`);
+    }
+    if (respuesta.hash_manifiesto) {
+      partes.push(`<div class="chat-meta"><b>Fuente</b> ${esc(String(respuesta.hash_manifiesto).slice(0, 16))}…</div>`);
+    }
+    return partes.join("");
+  };
+
+  Pintar.escribiendo = () => {
+    const nodo = document.createElement("div");
+    nodo.className = "chat-typing";
+    nodo.innerHTML = "<i></i><i></i><i></i>";
+    log.appendChild(nodo);
+    log.scrollTop = log.scrollHeight;
+    return nodo;
+  };
+
+  const quitarEscribiendo = nodo => { if (nodo && nodo.isConnected) nodo.remove(); };
+
+  /* ---------------------------------------------------------------- */
+  /* Estado del backend                                                */
+  /* ---------------------------------------------------------------- */
+  const marcarEstado = (texto, clase = "") => {
+    estado.textContent = texto;
+    estado.className = clase;
+  };
+
+  const revisarBackend = async () => {
+    try {
+      const respuesta = await preguntar("/salud", { cache: "no-store" });
+      if (!respuesta.ok) throw new Error("respuesta " + respuesta.status);
+      const datos = await respuesta.json();
+      if (datos.modelo && datos.modelo.modo === "stub") {
+        marcarEstado("Backend en línea (modo stub)", "is-ok");
+      } else {
+        marcarEstado("Backend en línea", "is-ok");
+      }
+      return true;
+    } catch (error) {
+      marcarEstado("El chat no está disponible ahora", "is-off");
+      return false;
+    }
+  };
+
+  /* ---------------------------------------------------------------- */
+  /* Abrir y cerrar                                                    */
+  /* ---------------------------------------------------------------- */
+  const abrir = () => {
+    abierto = true;
+    panel.hidden = false;
+    boton.classList.add("is-open");
+    boton.setAttribute("aria-expanded", "true");
+    boton.setAttribute("aria-label", "Cerrar el chat de datos");
+    input.focus();
+    if (!log.childElementCount) {
+      Pintar.mensaje(
+        "Hola. Puedo responder con los datos de SIEDCO 2020-2026: " +
+        "¿cuántos hurtos a personas hubo en 2024?",
+        "is-bot"
+      );
+    }
+    revisarBackend();
+  };
+
+  const ocultar = () => {
+    abierto = false;
+    panel.hidden = true;
+    boton.classList.remove("is-open");
+    boton.setAttribute("aria-expanded", "false");
+    boton.setAttribute("aria-label", "Abrir el chat de datos");
+  };
+
+  boton.addEventListener("click", () => (abierto ? ocultar() : abrir()));
+  cerrar.addEventListener("click", ocultar);
+  document.addEventListener("keydown", evento => {
+    if (evento.key === "Escape" && abierto) ocultar();
+  });
+
+  /* ---------------------------------------------------------------- */
+  /* Envio de la pregunta                                              */
+  /* ---------------------------------------------------------------- */
+  const enviarPregunta = async pregunta => {
+    if (ocupado) return;
+    ocupado = true;
+    enviar.disabled = true;
+    input.disabled = true;
+    Pintar.mensaje(pregunta, "is-user");
+    const espera = Pintar.escribiendo();
+
+    try {
+      const respuesta = await preguntar("/preguntar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pregunta })
+      });
+      quitarEscribiendo(espera);
+
+      if (!respuesta.ok) {
+        const cuerpo = await respuesta.json().catch(() => ({}));
+        throw new Error(cuerpo.detail || `El backend respondió ${respuesta.status}.`);
+      }
+      const datos = await respuesta.json();
+      Pintar.mensaje(datos.respuesta || "No obtuve respuesta.", "is-bot", Pintar.detalle(datos));
+      marcarEstado("Backend en línea", "is-ok");
+    } catch (error) {
+      quitarEscribiendo(espera);
+      const mensaje = String(error && error.message ? error.message : error);
+      const sinConexion = /Failed to fetch|NetworkError|load failed/i.test(mensaje);
+      Pintar.mensaje(
+        sinConexion
+          ? "No pude conectarme con el chat. El backend no está corriendo: " +
+            "arráncalo con «py -m uvicorn servidor:app» dentro de la carpeta chat. " +
+            "Mientras tanto puedes explorar los datos en Análisis y Tu zona."
+          : `No pude responder: ${mensaje}`,
+        "is-error"
+      );
+      marcarEstado("El chat no está disponible ahora", "is-off");
+    } finally {
+      ocupado = false;
+      enviar.disabled = false;
+      input.disabled = false;
+      input.focus();
+    }
+  };
+
+  form.addEventListener("submit", evento => {
+    evento.preventDefault();
+    const pregunta = input.value.trim();
+    if (!pregunta) return;
+    input.value = "";
+    enviarPregunta(pregunta);
+  });
+
+  /* Al abrir por primera vez, avisar si el backend no responde. */
+  revisarBackend();
+})();
+/* ==================== CHAT INDECOL - FIN ====================== */

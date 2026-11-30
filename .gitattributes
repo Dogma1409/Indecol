@@ -1,0 +1,19 @@
+# Normaliza finales de linea a LF en el indice de git.
+# Motivo: los archivos llegan de Windows/OneDrive con CRLF, pero el repo es LF.
+# Sin esto, git ve el archivo entero como modificado (295 lineas de diff falso)
+# y ese ruido terminaria en los commits.
+*.html text eol=lf
+*.js text eol=lf
+*.css text eol=lf
+*.json text eol=lf
+*.geojson text eol=lf
+*.md text eol=lf
+*.py text eol=lf
+*.txt text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+
+# Los datos generados son grandes: los marcamos como binarios para que git
+# no intente normalizarlos ni diffearlos linea a linea.
+assets/data/catalogo.js -diff -text
+assets/data/departamentos.js -diff -text
