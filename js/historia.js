@@ -23,7 +23,7 @@ function historiaDelictiva(){
   if(!delito)return null;
   if(usaIncautaciones(delito)){
    const peso=fmtData(toneladas(INCAUTACIONES.grams));
-   return{titulo:"Incautado",valor:`${peso} toneladas`,corto:`${peso} t incautadas`,texto:`${peso} toneladas incautadas`};
+   return{titulo:"Incautado",valor:`${peso} toneladas`,corto:`${peso} ton incautadas`,texto:`${peso} toneladas incautadas`};
   }
   const valor=fmtData(casos(delito));
   return{titulo:"Casos",valor,corto:valor,texto:`${valor} casos`};

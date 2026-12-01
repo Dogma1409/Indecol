@@ -139,9 +139,10 @@ def _fmt_numero(valor: Any) -> str:
         numero = float(valor)
     except (TypeError, ValueError):
         return str(valor)
-    if numero.is_integer():
-        return f"{int(numero):,}".replace(",", ".")
-    return f"{numero:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    # El sitio muestra enteros; una cantidad pequena no puede verse como 0.
+    if 0 < numero < 0.5:
+        return "<1"
+    return f"{round(numero):,}".replace(",", ".")
 
 
 def _es_numerico(valor: Any) -> bool:

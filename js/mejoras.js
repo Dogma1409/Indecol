@@ -14,7 +14,7 @@ function tasaAnual(casosDelAnio,poblacion,range){
  });
  return habitantes?total/habitantes*1e5:null;
 }
-const redondearTasa=valor=>valor===null?null:Number(valor.toFixed(valor<10?2:1));
+const redondearTasa=valor=>valor===null?null:enteroOMenor(valor);
 const fmtTasa=valor=>valor===null?"—":fmtData(redondearTasa(valor));
 function textoAniosTasa(range){
  const years=aniosParaTasa(range);
@@ -27,11 +27,12 @@ function sumarPoblacion(claves){
 }
 function casosPorDepartamento(crimes){
  const result=new Map();
- crimes.forEach(crime=>(crime.municipalityData||[]).forEach(item=>{
-  const key=departmentKey(item.department);
+ const indice=indiceDepartamentos();
+ crimes.forEach(crime=>indice.get(crime.id)?.forEach((anios,key)=>{
   if(!POBLACION.departments[key])return;
-  if(!result.has(key))result.set(key,new Map());
-  acumularAnios(result.get(key),item.years);
+  let totales=result.get(key);
+  if(!totales)result.set(key,totales=new Map());
+  anios.forEach((suma,year)=>totales.set(year,(totales.get(year)||0)+suma.casos));
  }));
  return result;
 }
@@ -77,7 +78,7 @@ const periodoComparable=()=>`enero–${MESES_COMPLETOS[COMPARATIVOS.months-1]}`;
 const casosEnMeses=(crime,year)=>(crime.years.find(item=>item.year===year)?.months||[])
  .reduce((sum,item)=>item.month<=COMPARATIVOS.months?sum+casos(item):sum,0);
 const variacion=(antes,ahora)=>antes?(ahora/antes-1)*100:null;
-const textoVariacion=valor=>valor===null?"—":`${valor>=0?"+":"−"}${fmtDecimal(Math.abs(valor))}%`;
+const textoVariacion=valor=>valor===null?"—":`${valor>=0?"+":"−"}${fmtData(Math.abs(valor))}%`;
 function casosComparables(crime,departamento,year){
  if(!departamento)return casosEnMeses(crime,year);
  return COMPARATIVOS.departments[departamento]?.[crime.id]?.[COMPARATIVOS.years.indexOf(year)]||0;
@@ -87,7 +88,7 @@ function lecturaComparable(puntos,area){
  if(!anterior||!puntos.some(item=>item.value))return "No hay casos suficientes para comparar este periodo.";
  const cambio=variacion(anterior.value,actual.value);
  const orden=[...puntos].sort((a,b)=>b.value-a.value);
- return `De ${periodoComparable().replace("–"," a ")} de ${actual.label}, ${area} suma ${fmtData(actual.value)} casos${cambio===null?` (en ${anterior.label} no hubo casos)`:`, ${fmtDecimal(Math.abs(cambio))}% ${cambio>=0?"más":"menos"} que en los mismos meses de ${anterior.label} (${fmtData(anterior.value)})`}. En esos meses, el año con más casos fue ${orden[0].label} (${fmtData(orden[0].value)}) y el de menos, ${orden.at(-1).label} (${fmtData(orden.at(-1).value)}).`;
+ return `De ${periodoComparable().replace("–"," a ")} de ${actual.label}, ${area} suma ${fmtData(actual.value)} casos${cambio===null?` (en ${anterior.label} no hubo casos)`:`, ${fmtCambio(Math.abs(cambio))}% ${cambio>=0?"más":"menos"} que en los mismos meses de ${anterior.label} (${fmtData(anterior.value)})`}. En esos meses, el año con más casos fue ${orden[0].label} (${fmtData(orden[0].value)}) y el de menos, ${orden.at(-1).label} (${fmtData(orden.at(-1).value)}).`;
 }
 function seccionMismoPeriodoDelito(crime){
  const puntos=COMPARATIVOS.years.map(year=>({label:String(year),value:casosEnMeses(crime,year)}));
