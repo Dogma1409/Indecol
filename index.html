@@ -270,7 +270,7 @@ try {
     <p>Filtra los casos por periodo, región, departamento y municipio. Las opciones de departamento y municipio se ajustan a cada selección, y los indicadores y gráficos se actualizan automáticamente.</p>
     <p>Aquí puedes conocer lo que se ha reportado en el lugar donde vives, estudias o trabajas: cuántos casos hubo entre 2020 y 2026, qué categorías y delitos pesan más, cómo cambiaron de un año a otro y cuál es la tasa según el número de habitantes. Más abajo puedes comparar dos o tres municipios, y también descargar los datos para revisarlos por tu cuenta.</p>
     <p>El resumen y los gráficos describen el territorio y el periodo elegidos. Revisa la etiqueta de selección para confirmar el alcance antes de comparar resultados.</p>
-    <p>Ten presente que un lugar con más habitantes suele sumar más casos. Por eso, para comparar territorios de distinto tamaño, mira también la tasa por cada 100.000 habitantes. Las cifras son casos reportados, no todos los hechos ocurridos, y 2026 solo tiene datos hasta octubre, mes que está incompleto.</p>
+    <p>Ten presente que un lugar con más habitantes suele sumar más casos. Por eso, para comparar territorios de distinto tamaño, mira también la tasa por cada 100.000 habitantes. Las cifras son casos reportados, no todos los hechos ocurridos, y 2026 solo tiene datos hasta noviembre, mes que está incompleto.</p>
     </div>
     <p class="data-note">Los datos siguen la clasificación de SIEDCO y se calculan sumando la columna casos. Las tasas dividen esos casos entre la población proyectada por el DANE.</p>
     <section class="data-panel zone-panel">
@@ -308,7 +308,7 @@ try {
           <select id="zoneAnnualCsvYear"></select>
         </label>
         <a class="zone-export" id="exportAnnualZoneCsv" download>Descargar CSV</a>
-        <span class="zone-annual-note">Incluye todo el país: región, departamento, código DANE, municipio, categoría, delito, año, zona, género, edad, casos y cantidad incautada en gramos. El archivo de un año trae además el mes; el completo no, para que quepa en una hoja de Excel. No depende de los filtros anteriores; 2026 contiene datos hasta octubre (mes incompleto).</span>
+        <span class="zone-annual-note">Incluye todo el país: región, departamento, código DANE, municipio, categoría, delito, año, zona, género, edad, casos y cantidad incautada en gramos. El archivo de un año trae además el mes; el completo no, para que quepa en una hoja de Excel. No depende de los filtros anteriores; 2026 contiene datos hasta noviembre (mes incompleto).</span>
         <span class="zone-annual-status" id="zoneAnnualCsvStatus" role="status" aria-live="polite"></span>
       </div>
       <div class="zone-barra">
@@ -592,7 +592,7 @@ try {
       <div class="rpubs-summary" aria-label="Cobertura del informe">
         <span>Periodo</span><strong>2020–2026</strong>
         <span>Casos SIEDCO</span><strong id="rpubsCases">Calculando…</strong>
-        <small>Datos hasta octubre de 2026 (mes incompleto)</small>
+        <small>Datos hasta noviembre de 2026 (mes incompleto)</small>
       </div>
     </div>
     <p class="data-note">RPubs no permite incrustar esta publicación en la página; usa el botón para abrirla en una pestaña nueva.</p>
@@ -713,7 +713,7 @@ try {
       <h3>Metodología y límites</h3>
       <h4>De dónde salen los datos</h4>
       <ul>
-        <li>Casos: base final del SIEDCO de la Policía Nacional, de enero de 2020 a octubre de 2026, con <span id="gdRegistros">—</span> registros que suman <span id="gdCasos">—</span> casos.</li>
+        <li>Casos: base final del SIEDCO de la Policía Nacional, de enero de 2020 a noviembre de 2026, con <span id="gdRegistros">—</span> registros que suman <span id="gdCasos">—</span> casos.</li>
         <li>Población: <a href="https://www.dane.gov.co/index.php/estadisticas-por-tema/demografia-y-poblacion/proyecciones-de-poblacion" target="_blank" rel="noopener noreferrer">proyecciones del DANE</a> por departamento y municipio, actualizadas el 30 de julio de 2025.</li>
         <li>Mapa: Marco Geoestadístico Nacional 2018 del DANE.</li>
       </ul>
@@ -723,7 +723,7 @@ try {
         <li>La incautación de estupefacientes no suma casos: se presenta en toneladas.</li>
         <li>Los registros sin municipio reportado suman en los totales, pero no entran en los conteos ni en los listados de municipios.</li>
         <li>La tasa es el promedio anual de casos por cada 100.000 habitantes: casos de los años completos divididos entre la población de esos mismos años.</li>
-        <li>La comparación del mismo periodo usa los meses de enero a septiembre, porque octubre de 2026 está incompleto.</li>
+        <li>La comparación del mismo periodo usa los meses de enero a octubre, porque noviembre de 2026 está incompleto.</li>
         <li>En «¿Cómo, dónde y a quién?», cada característica aparece cuando al menos el 60 % de los casos la tiene. Los porcentajes se calculan sobre los casos con el dato.</li>
       </ul>
       <h4>Lo que estas cifras no dicen</h4>

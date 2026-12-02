@@ -8,7 +8,7 @@ const{$,tip,casosDe,comparacion,sumar,topeEje,flecha,sentidoDe,ultimoAnio}=api;
 // ----- piezas comunes -----
 const vacio=texto=>`<div class="data-empty">${texto}</div>`;
 const mesLargo=mes=>MESES_COMPLETOS[mes-1];
-// octubre del último año (y lo que venga después) todavía no está completo
+// el último mes con datos del último año (y lo que venga después) todavía no está completo
 const mesIncompleto=(year,mes)=>anioParcial(year)&&mes>COMPARATIVOS.months;
 const mesesComparados=()=>`ene–${monthsData[COMPARATIVOS.months-1].toLowerCase()}`;
 

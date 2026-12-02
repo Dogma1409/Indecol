@@ -1,5 +1,4 @@
 # Base de datos: nunca se sube (son cientos de MB)
-/DataBase/hecho.csv
 /DataBase/
 
 # Llave privada de firma del catalogo OKF. NUNCA se sube.
