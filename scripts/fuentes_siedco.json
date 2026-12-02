@@ -1,0 +1,549 @@
+{
+ "portal": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html",
+ "generado": "2026-12-01 18:05:07",
+ "nota": "El portal SIEDCO no publica una URL por delito: es una app Qlik Sense con selectores. La 'URL' de cada entrada es la ruta de la vista y el id de la visualizacion que genera la sabana. El valor de 'Delito' es el de la app Qlik, que no siempre coincide con el texto del selector.",
+ "anios": [
+  "2026",
+  "2025",
+  "2024",
+  "2023",
+  "2022",
+  "2021",
+  "2020",
+  "2019",
+  "2018",
+  "2017",
+  "2016",
+  "2015",
+  "2014",
+  "2013",
+  "2012",
+  "2011",
+  "2010",
+  "2009",
+  "2008",
+  "2007",
+  "2006"
+ ],
+ "tematicas": [
+  {
+   "etiqueta": "Abigeato",
+   "delito": "ABIGEATO",
+   "patron_busqueda": "*Abigeato*",
+   "visualizacion": "WxukE",
+   "ruta": "#/Indicadores/Delito",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Delito",
+   "vista": "Delito",
+   "error": null
+  },
+  {
+   "etiqueta": "Amenazas",
+   "delito": "AMENAZAS",
+   "patron_busqueda": "*Amenazas*",
+   "visualizacion": "WxukE",
+   "ruta": "#/Indicadores/Delito",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Delito",
+   "vista": "Delito",
+   "error": null
+  },
+  {
+   "etiqueta": "Delitos sexuales",
+   "delito": "DELITOS SEXUALES",
+   "patron_busqueda": "*Delitos*sexuales*",
+   "visualizacion": "WxukE",
+   "ruta": "#/Indicadores/Delito",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Delito",
+   "vista": "Delito",
+   "error": null
+  },
+  {
+   "etiqueta": "Homicidios",
+   "delito": "HOMICIDIOS",
+   "patron_busqueda": "*Homicidios*",
+   "visualizacion": "WxukE",
+   "ruta": "#/Indicadores/Delito",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Delito",
+   "vista": "Delito",
+   "error": null
+  },
+  {
+   "etiqueta": "Homicidios en accidentes de tránsito",
+   "delito": "HOMICIDIOS EN ACCIDENTES DE TRÁNSITO",
+   "patron_busqueda": "*Homicidios*",
+   "visualizacion": "WxukE",
+   "ruta": "#/Indicadores/Delito",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Delito",
+   "vista": "Delito",
+   "error": null
+  },
+  {
+   "etiqueta": "Hurto a residencias",
+   "delito": "HURTO A RESIDENCIAS",
+   "patron_busqueda": "*Hurto*residencias*",
+   "visualizacion": "WxukE",
+   "ruta": "#/Indicadores/Delito",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Delito",
+   "vista": "Delito",
+   "error": null
+  },
+  {
+   "etiqueta": "Hurto a comercio",
+   "delito": "HURTO A COMERCIO",
+   "patron_busqueda": "*Hurto*comercio*",
+   "visualizacion": "WxukE",
+   "ruta": "#/Indicadores/Delito",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Delito",
+   "vista": "Delito",
+   "error": null
+  },
+  {
+   "etiqueta": "Hurto a personas",
+   "delito": "HURTO A PERSONAS",
+   "patron_busqueda": "*Hurto*personas*",
+   "visualizacion": "WxukE",
+   "ruta": "#/Indicadores/Delito",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Delito",
+   "vista": "Delito",
+   "error": null
+  },
+  {
+   "etiqueta": "Hurto automotores",
+   "delito": "HURTO A AUTOMOTORES",
+   "patron_busqueda": "*Hurto*automotores*",
+   "visualizacion": "WxukE",
+   "ruta": "#/Indicadores/Delito",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Delito",
+   "vista": "Delito",
+   "error": null
+  },
+  {
+   "etiqueta": "Hurto motocicletas",
+   "delito": "HURTO A MOTOCICLETAS",
+   "patron_busqueda": "*Hurto*motocicletas*",
+   "visualizacion": "WxukE",
+   "ruta": "#/Indicadores/Delito",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Delito",
+   "vista": "Delito",
+   "error": null
+  },
+  {
+   "etiqueta": "Hurto entidades financieras",
+   "delito": "HURTO A ENTIDADES FINANCIERAS",
+   "patron_busqueda": "*Hurto*entidades*financieras*",
+   "visualizacion": "WxukE",
+   "ruta": "#/Indicadores/Delito",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Delito",
+   "vista": "Delito",
+   "error": null
+  },
+  {
+   "etiqueta": "Lesiones personales",
+   "delito": "LESIONES PERSONALES",
+   "patron_busqueda": "*Lesiones*personales*",
+   "visualizacion": "WxukE",
+   "ruta": "#/Indicadores/Delito",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Delito",
+   "vista": "Delito",
+   "error": null
+  },
+  {
+   "etiqueta": "Piratería terrestre",
+   "delito": "PIRATERIA TERRESTRE",
+   "patron_busqueda": "*Pirateria*terrestre*",
+   "visualizacion": "WxukE",
+   "ruta": "#/Indicadores/Delito",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Delito",
+   "vista": "Delito",
+   "error": null
+  },
+  {
+   "etiqueta": "Terrorismo",
+   "delito": "TERRORISMO",
+   "patron_busqueda": "*Terrorismo*",
+   "visualizacion": "WxukE",
+   "ruta": "#/Indicadores/Delito",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Delito",
+   "vista": "Delito",
+   "error": null
+  },
+  {
+   "etiqueta": "Violencia intrafamiliar",
+   "delito": "VIOLENCIA INTRAFAMILIAR",
+   "patron_busqueda": "*Violencia*intrafamiliar*",
+   "visualizacion": "WxukE",
+   "ruta": "#/Indicadores/Delito",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Delito",
+   "vista": "Delito",
+   "error": null
+  },
+  {
+   "etiqueta": "Delitos contra el medio ambiente",
+   "delito": "DELITOS CONTRA EL MEDIO AMBIENTE",
+   "patron_busqueda": "*Delitos*medio*ambiente*",
+   "visualizacion": "WxukE",
+   "ruta": "#/Indicadores/Delito",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Delito",
+   "vista": "Delito",
+   "error": null
+  },
+  {
+   "etiqueta": "Delitos informáticos",
+   "delito": "DELITOS INFORMATICOS",
+   "patron_busqueda": "*Delitos*informaticos*",
+   "visualizacion": "WxukE",
+   "ruta": "#/Indicadores/Delito",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Delito",
+   "vista": "Delito",
+   "error": null
+  },
+  {
+   "etiqueta": "Estafa",
+   "delito": "ESTAFA",
+   "patron_busqueda": "*Estafa*",
+   "visualizacion": "WxukE",
+   "ruta": "#/Indicadores/Delito",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Delito",
+   "vista": "Delito",
+   "error": null
+  },
+  {
+   "etiqueta": "Maltrato animal",
+   "delito": "MALTRATO ANIMAL",
+   "patron_busqueda": "*Maltrato*animal*",
+   "visualizacion": "WxukE",
+   "ruta": "#/Indicadores/Delito",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Delito",
+   "vista": "Delito",
+   "error": null
+  },
+  {
+   "etiqueta": "Contra administración pública",
+   "delito": "CONTRA ADMINISTRACION PUBLICA",
+   "patron_busqueda": "*Contra*administracion*publica*",
+   "visualizacion": "WxukE",
+   "ruta": "#/Indicadores/Delito",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Delito",
+   "vista": "Delito",
+   "error": null
+  },
+  {
+   "etiqueta": "Derechos de autor",
+   "delito": "DERECHOS DE AUTOR",
+   "patron_busqueda": "*Derechos*autor*",
+   "visualizacion": "WxukE",
+   "ruta": "#/Indicadores/Delito",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Delito",
+   "vista": "Delito",
+   "error": null
+  },
+  {
+   "etiqueta": "Injuria y calumnia",
+   "delito": "INJURIA Y CALUMNIA",
+   "patron_busqueda": "*Injuria*calumnia*",
+   "visualizacion": "WxukE",
+   "ruta": "#/Indicadores/Delito",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Delito",
+   "vista": "Delito",
+   "error": null
+  },
+  {
+   "etiqueta": "Tráfico de migrantes",
+   "delito": "TRAFICO MIGRANTES",
+   "patron_busqueda": "*Trafico*migrantes*",
+   "visualizacion": "WxukE",
+   "ruta": "#/Indicadores/Delito",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Delito",
+   "vista": "Delito",
+   "error": null
+  },
+  {
+   "etiqueta": "Trata de personas",
+   "delito": "TRATA PERSONAS",
+   "patron_busqueda": "*Trata*personas*",
+   "visualizacion": "WxukE",
+   "ruta": "#/Indicadores/Delito",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Delito",
+   "vista": "Delito",
+   "error": null
+  },
+  {
+   "etiqueta": "Violencia a servidor público",
+   "delito": "VIOLENCIA A SERVIDOR PUBLICO",
+   "patron_busqueda": "*Violencia*servidor*publico*",
+   "visualizacion": "WxukE",
+   "ruta": "#/Indicadores/Delito",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Delito",
+   "vista": "Delito",
+   "error": null
+  },
+  {
+   "etiqueta": "Capturas",
+   "delito": "CAPTURAS",
+   "patron_busqueda": "*Capturas*",
+   "visualizacion": "KbUhmDg",
+   "ruta": "#/Indicadores/Operativo",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Operativo",
+   "vista": "Operativo",
+   "error": null
+  },
+  {
+   "etiqueta": "Incautación armas de fuego",
+   "delito": "INCAUTACION ARMAS DE FUEGO",
+   "patron_busqueda": "*Incautacion*armas*fuego*",
+   "visualizacion": "KbUhmDg",
+   "ruta": "#/Indicadores/Operativo",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Operativo",
+   "vista": "Operativo",
+   "error": null
+  },
+  {
+   "etiqueta": "Extorsión",
+   "delito": "EXTORSIÓN",
+   "patron_busqueda": "*Extorsion*",
+   "visualizacion": "KbUhmDg",
+   "ruta": "#/Indicadores/Operativo",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Operativo",
+   "vista": "Operativo",
+   "error": null
+  },
+  {
+   "etiqueta": "Lesiones en accidentes de tránsito",
+   "delito": "LESIONES EN ACCIDENTES DE TRÁNSITO",
+   "patron_busqueda": "*Lesiones*",
+   "visualizacion": "KbUhmDg",
+   "ruta": "#/Indicadores/Operativo",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Operativo",
+   "vista": "Operativo",
+   "error": null
+  },
+  {
+   "etiqueta": "Secuestro extorsivo",
+   "delito": "SECUESTRO EXTORSIVO",
+   "patron_busqueda": "*Secuestro*extorsivo*",
+   "visualizacion": "KbUhmDg",
+   "ruta": "#/Indicadores/Operativo",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Operativo",
+   "vista": "Operativo",
+   "error": null
+  },
+  {
+   "etiqueta": "Secuestro simple",
+   "delito": "SECUESTRO SIMPLE",
+   "patron_busqueda": "*Secuestro*simple*",
+   "visualizacion": "KbUhmDg",
+   "ruta": "#/Indicadores/Operativo",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Operativo",
+   "vista": "Operativo",
+   "error": null
+  },
+  {
+   "etiqueta": "Incautación de estupefacientes",
+   "delito": "INCAUTACIÓN DE ESTUPEFACIENTES",
+   "patron_busqueda": "*Incautacion*estupefacientes*",
+   "visualizacion": "KbUhmDg",
+   "ruta": "#/Indicadores/Operativo",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Operativo",
+   "vista": "Operativo",
+   "error": null
+  },
+  {
+   "etiqueta": "Automotores recuperados",
+   "delito": "AUTOMOTORES RECUPERADOS",
+   "patron_busqueda": "*Automotores*recuperados*",
+   "visualizacion": "KbUhmDg",
+   "ruta": "#/Indicadores/Operativo",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Operativo",
+   "vista": "Operativo",
+   "error": null
+  },
+  {
+   "etiqueta": "Motocicletas recuperadas",
+   "delito": "MOTOCICLETAS RECUPERADAS",
+   "patron_busqueda": "*Motocicletas*recuperadas*",
+   "visualizacion": "KbUhmDg",
+   "ruta": "#/Indicadores/Operativo",
+   "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Operativo",
+   "vista": "Operativo",
+   "error": null
+  }
+ ],
+ "comparacion_con_hecho_csv": {
+  "delitos_base": 34,
+  "tematicas_portal": 34,
+  "coinciden": [
+   {
+    "delito_base": "ABIGEATO",
+    "delito_portal": "ABIGEATO",
+    "etiqueta_portal": "Abigeato"
+   },
+   {
+    "delito_base": "AMENAZAS",
+    "delito_portal": "AMENAZAS",
+    "etiqueta_portal": "Amenazas"
+   },
+   {
+    "delito_base": "AUTOMOTORES RECUPERADOS",
+    "delito_portal": "AUTOMOTORES RECUPERADOS",
+    "etiqueta_portal": "Automotores recuperados"
+   },
+   {
+    "delito_base": "CAPTURAS",
+    "delito_portal": "CAPTURAS",
+    "etiqueta_portal": "Capturas"
+   },
+   {
+    "delito_base": "CONTRA ADMINISTRACION PUBLICA",
+    "delito_portal": "CONTRA ADMINISTRACION PUBLICA",
+    "etiqueta_portal": "Contra administración pública"
+   },
+   {
+    "delito_base": "DELITOS CONTRA EL MEDIO AMBIENTE",
+    "delito_portal": "DELITOS CONTRA EL MEDIO AMBIENTE",
+    "etiqueta_portal": "Delitos contra el medio ambiente"
+   },
+   {
+    "delito_base": "DELITOS INFORMATICOS",
+    "delito_portal": "DELITOS INFORMATICOS",
+    "etiqueta_portal": "Delitos informáticos"
+   },
+   {
+    "delito_base": "DELITOS SEXUALES",
+    "delito_portal": "DELITOS SEXUALES",
+    "etiqueta_portal": "Delitos sexuales"
+   },
+   {
+    "delito_base": "DERECHOS DE AUTOR",
+    "delito_portal": "DERECHOS DE AUTOR",
+    "etiqueta_portal": "Derechos de autor"
+   },
+   {
+    "delito_base": "ESTAFA",
+    "delito_portal": "ESTAFA",
+    "etiqueta_portal": "Estafa"
+   },
+   {
+    "delito_base": "EXTORSION",
+    "delito_portal": "EXTORSIÓN",
+    "etiqueta_portal": "Extorsión"
+   },
+   {
+    "delito_base": "HOMICIDIOS",
+    "delito_portal": "HOMICIDIOS",
+    "etiqueta_portal": "Homicidios"
+   },
+   {
+    "delito_base": "HOMICIDIOS EN ACCIDENTES DE TRANSITO",
+    "delito_portal": "HOMICIDIOS EN ACCIDENTES DE TRÁNSITO",
+    "etiqueta_portal": "Homicidios en accidentes de tránsito"
+   },
+   {
+    "delito_base": "HURTO A AUTOMOTORES",
+    "delito_portal": "HURTO A AUTOMOTORES",
+    "etiqueta_portal": "Hurto automotores"
+   },
+   {
+    "delito_base": "HURTO A COMERCIO",
+    "delito_portal": "HURTO A COMERCIO",
+    "etiqueta_portal": "Hurto a comercio"
+   },
+   {
+    "delito_base": "HURTO A ENTIDADES FINANCIERAS",
+    "delito_portal": "HURTO A ENTIDADES FINANCIERAS",
+    "etiqueta_portal": "Hurto entidades financieras"
+   },
+   {
+    "delito_base": "HURTO A MOTOCICLETAS",
+    "delito_portal": "HURTO A MOTOCICLETAS",
+    "etiqueta_portal": "Hurto motocicletas"
+   },
+   {
+    "delito_base": "HURTO A PERSONAS",
+    "delito_portal": "HURTO A PERSONAS",
+    "etiqueta_portal": "Hurto a personas"
+   },
+   {
+    "delito_base": "HURTO A RESIDENCIAS",
+    "delito_portal": "HURTO A RESIDENCIAS",
+    "etiqueta_portal": "Hurto a residencias"
+   },
+   {
+    "delito_base": "INCAUTACION ARMAS DE FUEGO",
+    "delito_portal": "INCAUTACION ARMAS DE FUEGO",
+    "etiqueta_portal": "Incautación armas de fuego"
+   },
+   {
+    "delito_base": "INCAUTACION DE ESTUPEFACIENTES",
+    "delito_portal": "INCAUTACIÓN DE ESTUPEFACIENTES",
+    "etiqueta_portal": "Incautación de estupefacientes"
+   },
+   {
+    "delito_base": "INJURIA Y CALUMNIA",
+    "delito_portal": "INJURIA Y CALUMNIA",
+    "etiqueta_portal": "Injuria y calumnia"
+   },
+   {
+    "delito_base": "LESIONES EN ACCIDENTES DE TRANSITO",
+    "delito_portal": "LESIONES EN ACCIDENTES DE TRÁNSITO",
+    "etiqueta_portal": "Lesiones en accidentes de tránsito"
+   },
+   {
+    "delito_base": "LESIONES PERSONALES",
+    "delito_portal": "LESIONES PERSONALES",
+    "etiqueta_portal": "Lesiones personales"
+   },
+   {
+    "delito_base": "MALTRATO ANIMAL",
+    "delito_portal": "MALTRATO ANIMAL",
+    "etiqueta_portal": "Maltrato animal"
+   },
+   {
+    "delito_base": "MOTOCICLETAS RECUPERADAS",
+    "delito_portal": "MOTOCICLETAS RECUPERADAS",
+    "etiqueta_portal": "Motocicletas recuperadas"
+   },
+   {
+    "delito_base": "PIRATERIA TERRESTRE",
+    "delito_portal": "PIRATERIA TERRESTRE",
+    "etiqueta_portal": "Piratería terrestre"
+   },
+   {
+    "delito_base": "SECUESTRO EXTORSIVO",
+    "delito_portal": "SECUESTRO EXTORSIVO",
+    "etiqueta_portal": "Secuestro extorsivo"
+   },
+   {
+    "delito_base": "SECUESTRO SIMPLE",
+    "delito_portal": "SECUESTRO SIMPLE",
+    "etiqueta_portal": "Secuestro simple"
+   },
+   {
+    "delito_base": "TERRORISMO",
+    "delito_portal": "TERRORISMO",
+    "etiqueta_portal": "Terrorismo"
+   },
+   {
+    "delito_base": "TRAFICO MIGRANTES",
+    "delito_portal": "TRAFICO MIGRANTES",
+    "etiqueta_portal": "Tráfico de migrantes"
+   },
+   {
+    "delito_base": "TRATA PERSONAS",
+    "delito_portal": "TRATA PERSONAS",
+    "etiqueta_portal": "Trata de personas"
+   },
+   {
+    "delito_base": "VIOLENCIA A SERVIDOR PUBLICO",
+    "delito_portal": "VIOLENCIA A SERVIDOR PUBLICO",
+    "etiqueta_portal": "Violencia a servidor público"
+   },
+   {
+    "delito_base": "VIOLENCIA INTRAFAMILIAR",
+    "delito_portal": "VIOLENCIA INTRAFAMILIAR",
+    "etiqueta_portal": "Violencia intrafamiliar"
+   }
+  ],
+  "cambian_de_nombre": [],
+  "faltan_en_el_portal": [],
+  "tematicas_sin_equivalente": []
+ }
+}
