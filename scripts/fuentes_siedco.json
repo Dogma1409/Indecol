@@ -334,7 +334,8 @@
    "ruta": "#/Indicadores/Operativo",
    "url": "https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html#/Indicadores/Operativo",
    "vista": "Operativo",
-   "error": null
+   "error": null,
+   "nota_portal": "el selector del portal lo trae como 'Secuestro\\u00a0simple', con espacio duro (U+00A0); por eso la etiqueta no se compara literal"
   },
   {
    "etiqueta": "Incautación de estupefacientes",

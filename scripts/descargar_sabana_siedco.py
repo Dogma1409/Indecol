@@ -164,6 +164,31 @@ def patron_de(etiqueta: str) -> str:
     return "*" + "*".join(palabras) + "*"
 
 
+JS_ESPERAR = """async (arg) => {
+  let sc = null;
+  try { sc = angular.element(document.querySelector('div.btn-excel')).scope(); } catch(e) {}
+  let root = sc;
+  for (let i=0;i<8 && root;i++) { if (root._thisCurrentApp) break; root = root.$parent; }
+  const app = root && root._thisCurrentApp;
+  if (!app) return {error: 'sin app Qlik'};
+  const dormir = ms => new Promise(r => setTimeout(r, ms));
+  const t0 = Date.now();
+  let ultimo = [];
+  while (Date.now() - t0 < arg.maxMs) {
+    const st = app.selectionState();
+    ultimo = (st.selections||[]).map(s => ({campo: s.fieldName, q: s.qSelected}));
+    const falta = [];
+    for (const par of arg.querido) {
+      const s = ultimo.find(x => x.campo === par.campo);
+      if (!s || !s.q || !s.q.includes(par.valor)) falta.push(par.campo);
+    }
+    if (!falta.length) return {ok: true, ms: Date.now()-t0, estado: ultimo};
+    await dormir(600);
+  }
+  return {ok: false, ms: Date.now()-t0, estado: ultimo};
+}"""
+
+
 class Portal:
     """Sesion de navegador contra el portal SIEDCO."""
 
@@ -204,17 +229,66 @@ class Portal:
         return False
 
     def tematicas(self) -> list[str]:
-        return self.page.eval_on_selector(
-            "#tematicasCombo",
-            "s => Array.from(s.options).map(o => o.text.trim())"
-            ".filter(t => t && !/^Seleccione/.test(t))",
-        )
+        # El portal trae 'Secuestro\xa0simple' con espacio duro: se
+        # normaliza para que las etiquetas se puedan comparar.
+        return [
+            t.replace("\xa0", " ").strip()
+            for t in self.page.eval_on_selector(
+                "#tematicasCombo",
+                "s => Array.from(s.options).map(o => o.text.trim())"
+                ".filter(t => t && !/^Seleccione/.test(t))",
+            )
+        ]
 
     def anios(self) -> list[str]:
         return self.page.eval_on_selector(
             "#añosCombo",
             "s => Array.from(s.options).map(o => o.text.trim()).filter(t => /^\\d{4}$/.test(t))",
         )
+
+    def reiniciar(self) -> None:
+        """Recarga el portal de verdad, sin estado de la app anterior.
+
+        La app Qlik queda inservible despues de una descarga (la navegacion
+        a tempcontent la deja colgada) y ademas guarda la seleccion
+        anterior: por eso se recarga con un parametro que rompe la cache y
+        se limpian los almacenamientos del navegador.
+        """
+        self.page.evaluate("() => { try { sessionStorage.clear(); localStorage.clear(); } catch(e) {} }")
+        url = f"{PORTAL}?_={int(time.time() * 1000)}"
+        self.page.goto(url, wait_until="domcontentloaded", timeout=90_000)
+        self.page.wait_for_timeout(8_000)
+
+    def seleccionar(self, selector: str, texto: str) -> bool:
+        """Elige una opcion del selector, comparando sin tildes y sin que
+        importen los espacios duros.
+
+        El portal trae 'Secuestro\xa0simple' con espacio duro (U+00A0) y
+        con eso el select_option por etiqueta falla.
+        """
+        ok = self.page.evaluate(
+            """(arg) => {
+              const sel = document.querySelector(arg.sel);
+              if (!sel) return {error: 'no hay selector'};
+              const norm = s => (s||'').replace(/\\u00a0/g,' ').replace(/\\s+/g,' ')
+                                  .trim().toLowerCase();
+              const objetivo = norm(arg.texto);
+              for (let i=0;i<sel.options.length;i++) {
+                if (norm(sel.options[i].text) === objetivo) {
+                  sel.selectedIndex = i;
+                  sel.dispatchEvent(new Event('change', {bubbles: true}));
+                  return {ok: true, valor: sel.options[i].text};
+                }
+              }
+              return {error: 'no existe la opcion', opciones:
+                      Array.from(sel.options).map(o=>o.text).slice(0,60)};
+            }""",
+            {"sel": selector, "texto": texto},
+        )
+        if not ok.get("ok"):
+            print(f"      no se pudo elegir {texto!r} en {selector}: {ok.get('error')}")
+            return False
+        return True
 
     def entrar(self, tematica: str, anio: str) -> None:
         """Abre la vista de la tematica para el anio, como lo hace la pagina.
@@ -223,14 +297,27 @@ class Portal:
         a tempcontent la deja colgada), asi que antes de cada tematica se
         recarga el portal desde cero.
         """
-        self.page.goto(PORTAL, wait_until="domcontentloaded", timeout=90_000)
-        self.page.wait_for_timeout(7_000)
-        self.page.select_option("#tematicasCombo", label=tematica)
+        self.reiniciar()
+        self.seleccionar("#tematicasCombo", tematica)
         self.page.wait_for_timeout(2500)
-        self.page.select_option("#añosCombo", label=anio)
+        self.seleccionar("#añosCombo", anio)
         self.page.wait_for_timeout(3000)
         self.page.locator("button.btn-enter").click()
-        self.page.wait_for_timeout(14_000)
+        self.page.wait_for_timeout(10_000)
+
+    def esperar(self, pedido: list[dict], max_ms: int = 60_000) -> tuple[bool, list[dict]]:
+        """Espera a que app.selectionState() confirme la seleccion pedida.
+
+        Devuelve (ok, estado). No se exporta nada hasta que esto confirme
+        que el año quedo puesto: si no, la sabana sale con todos los años.
+        """
+        r = self.page.evaluate(JS_ESPERAR, {"querido": pedido, "maxMs": max_ms})
+        if r.get("error"):
+            return False, []
+        return bool(r.get("ok")), r.get("estado", [])
+
+    def esperar_anio(self, anio: str, max_ms: int = 60_000) -> tuple[bool, list[dict]]:
+        return self.esperar([{"campo": "Año", "valor": str(anio)}], max_ms)
 
     def estado(self) -> list[dict]:
         return self.page.evaluate(JS_ESTADO).get("selections", [])

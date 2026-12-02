@@ -225,6 +225,13 @@ class Referencia:
             self.indice_canonico[c] = {}
             for v in vals:
                 self.indice_normalizado[c].setdefault(normalizar(v), v)
+                # Los valores con 'NO REPORTADO' metido en medio del texto
+                # estan corruptos en la base (alguien cambio el guion por
+                # 'NO REPORTADO': 'LAVANO REPORTADOAUTOS'). No sirven para
+                # emparejar: si se usaran, el valor bueno del portal se
+                # convertiria en el valor roto de la base.
+                if v != NO_REPORTADO and NO_REPORTADO in v:
+                    continue
                 self.indice_canonico[c].setdefault(canonico(v), v)
 
     def constante(self, delito: str, columna: str) -> str | None:
@@ -552,7 +559,7 @@ def consolidar_archivo(ruta: Path, tematica_cruda: str, anio: str,
         cons.agregar(fila)
 
     informe["archivos"].append({
-        "archivo": str(ruta.relative_to(ROOT)),
+        "archivo": ruta_relativa(ruta),
         "tematica": tematica,
         "delito": delito,
         "anio": anio,
@@ -612,7 +619,8 @@ def escribir(registros: list[dict], ruta_delitos: Path, ruta_hecho: Path) -> dic
 def validar(registros: list[dict], ref: Referencia) -> list[dict]:
     """Compara contra la base, por delito y anio."""
     nuevo: dict[tuple[str, str], dict] = defaultdict(
-        lambda: {"casos": 0.0, "incaut": 0.0, "filas": 0, "cols": defaultdict(Counter)}
+        lambda: {"casos": 0.0, "incaut": 0.0, "filas": 0, "cols": defaultdict(Counter),
+                 "cs": {}}
     )
     for r in registros:
         if r.get("es_duplicado") == "1":
@@ -626,9 +634,11 @@ def validar(registros: list[dict], ref: Referencia) -> list[dict]:
             if c in ("casos", "cantidad", "cantidad_incautada"):
                 continue
             a["cols"][c][r[c]] += 1
+        a["cs"][tuple(str(r[c]) for c in COLS_BASE if c != "clase_sitio")] = r["clase_sitio"]
 
     base: dict[tuple[str, str], dict] = defaultdict(
-        lambda: {"casos": 0.0, "incaut": 0.0, "filas": 0, "cols": defaultdict(Counter)}
+        lambda: {"casos": 0.0, "incaut": 0.0, "filas": 0, "cols": defaultdict(Counter),
+                 "cs": {}}
     )
     if HECHO.is_file():
         with HECHO.open(encoding="utf-8-sig", newline="") as fh:
@@ -642,6 +652,7 @@ def validar(registros: list[dict], ref: Referencia) -> list[dict]:
                     if c in ("casos", "cantidad", "cantidad_incautada"):
                         continue
                     a["cols"][c][fila[c]] += 1
+                a["cs"][tuple(fila[c] for c in COLS_BASE if c != "clase_sitio")] = fila["clase_sitio"]
 
     salida = []
     for k in sorted(nuevo):
@@ -686,6 +697,19 @@ def validar(registros: list[dict], ref: Referencia) -> list[dict]:
                 })
         item["columnas_con_valores_distintos"] = difs
         item["relleno_no_reportado"] = relleno
+        # Filas en las que el valor de clase_sitio cambia: la base tiene
+        # valores rotos (alguien cambio un guion por 'NO REPORTADO') y el
+        # portal trae el valor bueno.
+        cs_n, cs_b = n["cs"], b["cs"] if b else {}
+        corregidas = 0
+        ejemplos = []
+        for clave, valor in cs_n.items():
+            if clave in cs_b and cs_b[clave] != valor:
+                corregidas += 1
+                if len(ejemplos) < 5:
+                    ejemplos.append((cs_b[clave], valor))
+        item["clase_sitio_corregidas"] = corregidas
+        item["clase_sitio_ejemplos"] = ejemplos
         salida.append(item)
     return salida
 
@@ -719,6 +743,10 @@ def imprimir_validacion(items: list[dict], informe: dict) -> None:
             for d in it["relleno_no_reportado"]:
                 print(f"      {d['columna']}: la base tenia {d['base_tenia']}, "
                       f"ahora {d['solo_nuevos']}")
+        if it["clase_sitio_corregidas"]:
+            print(f"   clase_sitio corregido (valor del portal): {it['clase_sitio_corregidas']:,} filas")
+            for antes, despues in it["clase_sitio_ejemplos"]:
+                print(f"      {antes!r} -> {despues!r}")
     if informe["relleno_no_reportado"]:
         print(f"\nRelleno de NO REPORTADO: {informe['relleno_no_reportado']:,} filas "
               f"-> SAN ANDRES/INSULAR o NORTE DE SANTANDER/ANDINA")
@@ -727,6 +755,14 @@ def imprimir_validacion(items: list[dict], informe: dict) -> None:
 
 
 # --------------------------------------------------------------------------- #
+def ruta_relativa(ruta: Path) -> str:
+    """Ruta relativa al proyecto, si se puede; si no, la ruta tal cual."""
+    try:
+        return str(ruta.resolve().relative_to(ROOT))
+    except ValueError:
+        return str(ruta)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Consolida las sabanas SIEDCO.")
     ap.add_argument("--crudo", help="carpeta con los XLSX (por defecto DataBase/crudo)")
@@ -761,7 +797,7 @@ def main() -> int:
     informe = {"archivos": [], "relleno_no_reportado": 0}
     todos: list[dict] = []
     for ruta, tematica, anio in encontrados:
-        print(f"-> {ruta.relative_to(ROOT)}")
+        print(f"-> {ruta_relativa(ruta)}")
         cons = consolidar_archivo(ruta, tematica, anio, ref, lim, catalogo, informe)
         todos.extend(cons.salida())
 
