@@ -125,6 +125,19 @@ addEventListener("scroll",ocultarAviso,{passive:true,capture:true});
 addEventListener("hashchange",ocultarAviso);
 document.addEventListener("click",event=>{if(event.target.closest('a[href^="#"]'))ocultarAviso()});
 const tip=(cifra,nombre)=>htmlSeguro(`${cifra}|${nombre}`);
+// lectura bajo cada gráfico: primero la conclusión, luego la cifra; se reescribe con cada filtro
+function lectura(id,texto){
+ const grafico=$(id);
+ let parrafo=grafico.nextElementSibling;
+ if(!parrafo?.classList.contains("dw-lectura")){
+  parrafo=document.createElement("p");
+  parrafo.className="dw-lectura";
+  grafico.after(parrafo);
+ }
+ parrafo.hidden=!texto;
+ parrafo.innerHTML=texto?`<b>Lectura:</b> ${htmlSeguro(texto)}`:"";
+}
+const mesFinal=year=>MESES_COMPLETOS[(coberturaAnual.get(year)?.monthsAvailable.at(-1)||1)-1];
 
 // ----- piezas -----
 function kpi(clave,valor,nota,rotulo){
@@ -180,7 +193,7 @@ function evolucion(sel){
  </div>`;
 }
 
-// ----- género y edad (solo existen para todo el país) -----
+// ----- género y edad (del país o, con el archivo de cada departamento, del departamento) -----
 const perfiles=new Map();
 let pidiendoPerfiles=null;
 function pedirPerfiles(){
@@ -205,11 +218,46 @@ function pedirModalidad(){
   document.head.append(script);
  });
 }
-const hayDetalle=()=>Boolean(window.INDECOL_MODALIDAD)&&DELITOS_DATA.every(crime=>!casos(crime)||perfiles.has(crime.id));
-const pedirDetalle=()=>Promise.all([pedirPerfiles(),pedirModalidad()]).then(listos=>listos.every(Boolean));
+// un script de datos que se descarga una sola vez; si falla, se reintenta con el siguiente filtro
+const cargandoScripts=new Map();
+function cargarScript(src,listo){
+ if(listo())return Promise.resolve(true);
+ if(!cargandoScripts.has(src))cargandoScripts.set(src,new Promise(resolve=>{
+  const script=document.createElement("script");
+  script.src=src;
+  script.onload=()=>resolve(listo());
+  script.onerror=()=>{cargandoScripts.delete(src);script.remove();resolve(false)};
+  document.head.append(script);
+ }));
+ return cargandoScripts.get(src);
+}
+// detalles y casos por mes de cada departamento (un archivo por departamento) y población urbana y rural
+const DETALLE_DEPTO=new Set(["zona","dia","genero","edad","sitio","arma","vehiculo","bien","modalidad"]);
+const archivoDepto=depto=>depto.replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const pedirModalidadDepto=depto=>depto?cargarScript(`assets/data/modalidad/${archivoDepto(depto)}.js`,()=>Boolean(window.INDECOL_MODALIDAD_DEPTO?.[depto])):Promise.resolve(true);
+const pedirPoblacionZona=()=>cargarScript("assets/data/poblacion_zona.js",()=>Boolean(window.INDECOL_POBLACION_ZONA));
+const hayDetalle=sel=>Boolean(window.INDECOL_MODALIDAD)&&Boolean(window.INDECOL_POBLACION_ZONA)
+ &&(!sel?.depto||Boolean(window.INDECOL_MODALIDAD_DEPTO?.[sel.depto]))
+ &&DELITOS_DATA.every(crime=>!casos(crime)||perfiles.has(crime.id));
+const pedirDetalle=sel=>Promise.all([pedirPerfiles(),pedirModalidad(),pedirPoblacionZona(),pedirModalidadDepto(sel?.depto)]).then(listos=>listos.every(Boolean));
 // casos de la selección para cada valor de un detalle; el día viene completo en cada delito
+// casos de un mes en el departamento elegido; null si el archivo del departamento aún no llegó
+function casosMesDepto(sel,year,mes){
+ const depto=window.INDECOL_MODALIDAD_DEPTO?.[sel.depto];
+ if(!depto)return null;
+ const fila=depto.months[sel.delito||sel.categoria||""]?.[depto.years.indexOf(year)];
+ return fila?fila[mes-1]:0;
+}
 function valoresDetalle(sel,dimension){
  const valores=new Map();
+ if(sel.depto&&DETALLE_DEPTO.has(dimension)){
+  const depto=window.INDECOL_MODALIDAD_DEPTO?.[sel.depto];
+  const datos=depto?.scopes[sel.delito||sel.categoria||""]?.[dimension];
+  datos?.labels.forEach((label,i)=>depto.years.forEach((year,j)=>{
+   if(sel.years.includes(year))valores.set(label,(valores.get(label)||0)+datos.values[i][j]);
+  }));
+  return valores;
+ }
  const juntos=sel.crimes.length>1?window.INDECOL_MODALIDAD?.scopes[sel.categoria]?.[dimension]:null;
  const fuentes=juntos?[{years:window.INDECOL_MODALIDAD.years,datos:juntos}]
   :sel.crimes.map(crime=>{const perfil=perfiles.get(crime.id);return{years:perfil?.years,datos:perfil?.dims[dimension]}});
@@ -237,30 +285,30 @@ function dimensionPerfil(sel,dimension,titulo,total){
   <ul class="dw-leyenda">${partes.map(item=>`<li><i style="background:${item.color}"></i>${item.label}<b>${porcentaje(item.value,conDato)}</b></li>`).join("")}</ul>
  </div>`;
 }
-function perfilOCategorias(sel){
+function perfilTablero(sel){
  const titulo=$("dwTPerfil"),sub=$("dwSPerfil"),destino=$("dwPerfil");
- if(sel.depto){
-  const items=CATEGORIAS.map(category=>({id:category.id,name:category.name,
-   value:casosDe(category.crimes.map(crime=>DELITO_POR_ID.get(crime.id)),sel.depto,sel.years)}))
-   .filter(item=>item.value).sort((a,b)=>b.value-a.value);
-  titulo.textContent="Casos por categoría";
-  sub.textContent=`${sel.area} · ${sel.periodo}. El género y la edad solo están disponibles para todo el país.`;
-  destino.innerHTML=barras(items,sumar(items,item=>item.value),sel.categoria||DELITO_POR_ID.get(sel.delito)?.category.id||"");
-  return;
- }
  titulo.textContent="Género y grupo de edad";
- sub.textContent=`Colombia · ${sel.periodo}. Sobre los casos que traen el dato.`;
- if(!hayDetalle()){
+ sub.textContent=`${sel.area} · ${sel.periodo}. Sobre los casos que traen el dato.`;
+ if(!hayDetalle(sel)){
   destino.innerHTML='<div class="data-empty">Cargando el detalle…</div>';
-  pedirDetalle().then(completos=>{
-   if(completos)perfilOCategorias(seleccion());
+  pedirDetalle(sel).then(completos=>{
+   if(completos)perfilTablero(seleccion());
    else destino.innerHTML='<div class="data-empty">No se pudo cargar el detalle. Revisa tu conexión y cambia un filtro para reintentar.</div>';
   });
   return;
  }
- const total=casosDe(sel.crimes,"",sel.years);
+ const total=casosDe(sel.crimes,sel.depto,sel.years);
  destino.innerHTML=dimensionPerfil(sel,"genero","Género",total)+dimensionPerfil(sel,"edad","Grupo de edad",total)
   +'<div class="dw-aclara">En capturas es la persona capturada; en los demás delitos la base no precisa su papel.</div>';
+ const mayorDe=dimension=>{
+  const valores=[...valoresDetalle(sel,dimension)].filter(([label])=>ORDEN_ETIQUETAS[dimension].includes(label));
+  const conDato=sumar(valores,([,valor])=>valor);
+  if(!conDato||conDato/total<COBERTURA_MINIMA)return null;
+  const[label,valor]=valores.reduce((a,b)=>b[1]>a[1]?b:a);
+  return`${label.toLowerCase()} (${porcentaje(valor,conDato)})`;
+ };
+ const genero=mayorDe("genero"),edad=mayorDe("edad");
+ lectura("dwPerfil",genero||edad?`Entre los casos con el dato, predomina${genero?` el género ${genero}`:""}${genero&&edad?" y":""}${edad?` el grupo de ${edad}`:""}.`:"");
 }
 
 // ----- mapa y tabla -----
@@ -337,6 +385,13 @@ function territorio(sel){
   const arriba=marcada.offsetTop-caja.querySelector("thead").offsetHeight;
   if(arriba<caja.scrollTop||marcada.offsetTop+marcada.offsetHeight>caja.scrollTop+caja.clientHeight)caja.scrollTop=arriba;
  }
+ const totalPais=sumar(filas,fila=>fila.total),conTasa=filas.filter(fila=>fila.tasa!==null&&fila.total).sort((a,b)=>b.tasa-a.tasa);
+ const elegida=porClave.get(sel.depto);
+ lectura("dwTabla",!totalPais?"":elegida
+  ?`${elegida.name} ocupa el puesto ${filas.indexOf(elegida)+1} de ${filas.length} con ${porcentaje(elegida.total,totalPais)} de los casos del país.${elegida.tasa!==null?` Su tasa es ${fmtTasa(elegida.tasa)} casos al año por cada 100.000 habitantes.`:""}`
+  :!(conTasa[0]&&hayTasa)?`${filas[0].name} tiene más casos: ${porcentaje(filas[0].total,totalPais)} del país.`
+  :conTasa[0].key===filas[0].key?`${filas[0].name} tiene más casos (${porcentaje(filas[0].total,totalPais)} del país) y también la tasa más alta: ${fmtTasa(conTasa[0].tasa)} casos al año por cada 100.000 habitantes.`
+  :`${filas[0].name} tiene más casos (${porcentaje(filas[0].total,totalPais)} del país), pero por habitante la tasa más alta es la de ${conTasa[0].name}: ${fmtTasa(conTasa[0].tasa)} casos al año por cada 100.000.`);
  return filas;
 }
 
@@ -369,9 +424,22 @@ function pintarTablero(sel){
  else destacar("Lugar",{name:filas[0].name,value:filas[0].total},"Departamento con más casos");
  $("dwSEvolucion").textContent=`${sel.area} · ${categoria}.${sel.anio?` ${sel.anio} resaltado.`:""} ${ultimoAnio} está incompleto.`;
  $("dwEvolucion").innerHTML=evolucion(sel);
+ const anuales=CATALOGO.years.map(year=>({year,value:casosDe(sel.crimes,sel.depto,[year])}));
+ const completos=anuales.filter(item=>!anioParcial(item.year)&&item.value);
+ if(sel.anio){
+  const item=anuales.find(dato=>dato.year===sel.anio);
+  lectura("dwEvolucion",item.value?`${anioParcial(sel.anio)?`${sel.anio} suma ${fmtData(item.value)} casos con datos hasta ${mesFinal(sel.anio)}`:`${sel.anio} tuvo ${fmtData(item.value)} casos`} en ${sel.area}.${cambio!==null&&par?` Frente al año anterior ${cambio>=0?"sube":"baja"} ${textoVariacion(cambio).replace(/^[+−]/,"")} (${par.texto}).`:""}`:"");
+ }else if(completos.length){
+  const pico=completos.reduce((a,b)=>b.value>a.value?b:a),primero=completos[0],ultimo=completos.at(-1);
+  const giro=variacion(primero.value,ultimo.value),parcial=anuales.find(item=>anioParcial(item.year));
+  lectura("dwEvolucion",`${pico.year} fue el año completo con más casos (${fmtData(pico.value)}).${completos.length>1&&giro!==null?` De ${primero.year} a ${ultimo.year} los casos ${giro>=0?"subieron":"bajaron"} ${textoVariacion(giro).replace(/^[+−]/,"")}.`:""}${parcial?.value?` ${parcial.year} va en ${fmtData(parcial.value)} con datos hasta ${mesFinal(parcial.year)}.`:""}`);
+ }else lectura("dwEvolucion","");
  $("dwSDelitos").textContent=`${sel.area} · ${sel.periodo}${delitos.length>8?` · 8 de ${delitos.length}`:""}.`;
  $("dwDelitos").innerHTML=barras(delitos.slice(0,8),total);
- perfilOCategorias(sel);
+ if(!delitos.length)lectura("dwDelitos","");
+ else if(delitos.length===1)lectura("dwDelitos",`${delitos[0].name} suma ${fmtData(delitos[0].value)} casos en ${sel.area}, ${sel.periodo}.`);
+ else lectura("dwDelitos",`${delitos[0].name} es el delito con más casos: ${porcentaje(delitos[0].value,total)} del total.${delitos.length>3?` Los tres primeros reúnen ${porcentaje(sumar(delitos.slice(0,3),item=>item.value),total)}.`:""}`);
+ perfilTablero(sel);
 }
 
 let preparado=false;
@@ -532,5 +600,5 @@ caras.web.addEventListener("keydown",event=>{
 });
 
 // lo que usan las demás páginas (js/dashboard-paginas.js)
-window.INDECOL_DASH={paginas,$,tip,casosDe,casosAnio,comparacion,sumar,topeEje,flecha,sentidoDe,ultimoAnio,hayDetalle,pedirDetalle,valoresDetalle,perfiles,pintar};
+window.INDECOL_DASH={lectura,paginas,$,tip,casosDe,casosAnio,comparacion,sumar,topeEje,flecha,sentidoDe,ultimoAnio,hayDetalle,pedirDetalle,valoresDetalle,casosMesDepto,perfiles,pintar};
 })();

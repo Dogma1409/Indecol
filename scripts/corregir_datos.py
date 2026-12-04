@@ -22,7 +22,7 @@ from collections import Counter
 from generar_catalogo import DEPARTMENT_NAMES, DEPARTMENT_REGION_BY_CODE, SOURCE
 from generar_descargas import source_department
 
-BACKUP = SOURCE.with_name(f"{SOURCE.stem}_original.csv")
+BACKUP = SOURCE.with_name("Delitos_final_original.csv")
 TEMPORARY = SOURCE.with_suffix(".tmp")
 # (code written in the source, municipality) -> official DANE code of that municipality
 WRONG_CODES = {

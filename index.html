@@ -8,9 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800;900&family=Instrument+Serif:ital@0;1&display=swap">
-<link rel="stylesheet" href="css/styles.css">
-<link rel="stylesheet" href="css/paginas.css">
-<link rel="stylesheet" href="css/dashboard.css">
+<link rel="stylesheet" href="css/styles.css?v=20261204l">
+<link rel="stylesheet" href="css/paginas.css?v=20261204l">
+<link rel="stylesheet" href="css/dashboard.css?v=20261204l">
 </head>
 <body>
 <div class="ix" id="ix" role="dialog" aria-modal="true" aria-label="Introducción a Indecol" hidden>
@@ -66,7 +66,7 @@ try {
 </script>
 <nav>
   <a class="logo" href="#inicio" aria-label="Indecol, inicio"><img src="assets/images/logo-nav.png" alt="Indecol"></a>
-  <div class="links" id="mainLinks"><a class="act" href="#inicio">Inicio</a><a href="#analisis">Análisis</a><a href="#tu-zona">Tu zona</a><a href="#delitos" id="mbtn">Delitos</a><a href="#historia-delictiva">Historia delictiva</a><a href="#dashboard">Dashboard</a><a href="#informe-r">Informe R</a><a href="#guia">Guía</a><a class="mobile-team" href="#grupo-de-trabajo">Grupo de trabajo</a></div>
+  <div class="links" id="mainLinks"><a class="act" href="#inicio">Inicio</a><a href="#analisis">Análisis</a><a href="#tu-zona">Tu zona</a><a href="#jovenes">Jóvenes</a><a href="#delitos" id="mbtn">Delitos</a><a href="#historia-delictiva">Historia delictiva</a><a href="#dashboard">Dashboard</a><a href="#informe-r">Informe R</a><a href="#guia">Guía</a><a class="mobile-team" href="#grupo-de-trabajo">Grupo de trabajo</a></div>
   <a class="cta" href="#grupo-de-trabajo">Grupo de trabajo</a>
   <button type="button" class="nav-toggle" id="navToggle" aria-label="Abrir menú de navegación" aria-controls="mainLinks" aria-expanded="false"><span></span><span></span><span></span></button>
 </nav>
@@ -162,7 +162,7 @@ try {
     <svg class="pg-cab-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20a6.5 6.5 0 0113 0M16.5 10.5a3 3 0 100-6M18 20h3.5a5.5 5.5 0 00-4.5-5.4"/></svg>
     <span class="data-eyebrow">Personas detrás de Indecol</span>
     <h2>Grupo de trabajo</h2>
-    <p>El equipo reúne dos instructores, dos líderes, seis integrantes de Frontend y catorce de Backend. Como aún faltan las fotografías, se muestran retratos ilustrados provisionales. La estructura describe funciones, no una valoración del trabajo.</p>
+    <p>El equipo reúne dos instructores, dos líderes, seis integrantes de Frontend y catorce de Backend. Quienes aún no han enviado su fotografía aparecen con un retrato ilustrado provisional. La estructura describe funciones, no una valoración del trabajo.</p>
     </div>
     <div class="eq" id="eq" aria-label="Equipo de Indecol"></div>
   </div>
@@ -267,10 +267,10 @@ try {
     <svg class="pg-cab-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0114 0c0 5.8-7 12-7 12zM12 11.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"/></svg>
     <span class="data-eyebrow">Exploración territorial</span>
     <h2>Tu zona</h2>
-    <p>Filtra los casos por periodo, región, departamento y municipio. Las opciones de departamento y municipio se ajustan a cada selección, y los indicadores y gráficos se actualizan automáticamente.</p>
     <p>Aquí puedes conocer lo que se ha reportado en el lugar donde vives, estudias o trabajas: cuántos casos hubo entre 2020 y 2026, qué categorías y delitos pesan más, cómo cambiaron de un año a otro y cuál es la tasa según el número de habitantes. Más abajo puedes comparar dos o tres municipios, y también descargar los datos para revisarlos por tu cuenta.</p>
-    <p>El resumen y los gráficos describen el territorio y el periodo elegidos. Revisa la etiqueta de selección para confirmar el alcance antes de comparar resultados.</p>
     <p>Ten presente que un lugar con más habitantes suele sumar más casos. Por eso, para comparar territorios de distinto tamaño, mira también la tasa por cada 100.000 habitantes. Las cifras son casos reportados, no todos los hechos ocurridos, y 2026 solo tiene datos hasta noviembre, mes que está incompleto.</p>
+    <p>Filtra los casos por periodo, región, departamento y municipio. Las opciones de departamento y municipio se ajustan a cada selección, y los indicadores y gráficos se actualizan automáticamente.</p>
+    <p>El resumen y los gráficos describen el territorio y el periodo elegidos. Revisa la etiqueta de selección para confirmar el alcance antes de comparar resultados.</p>
     </div>
     <p class="data-note">Los datos siguen la clasificación de SIEDCO y se calculan sumando la columna casos. Las tasas dividen esos casos entre la población proyectada por el DANE.</p>
     <section class="data-panel zone-panel">
@@ -296,13 +296,36 @@ try {
         <label for="zoneDepartment">Departamento
           <select id="zoneDepartment"></select>
         </label>
-        <label for="zoneMunicipality">Municipio
-          <select id="zoneMunicipality"></select>
+        <label for="zoneMunicipioTexto">Municipio
+          <span class="zone-combo">
+            <input type="text" id="zoneMunicipioTexto" placeholder="Todos los municipios" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="zoneMunicipioLista">
+            <button type="button" class="zone-combo-abrir" id="zoneMunicipioAbrir" tabindex="-1" aria-label="Ver la lista de municipios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+            <span class="zone-sugerencias" id="zoneMunicipioLista" role="listbox" aria-label="Municipios" hidden></span>
+          </span>
+          <select id="zoneMunicipality" hidden aria-hidden="true" tabindex="-1"></select>
         </label>
       </div>
       <div class="zone-actions">
         <button type="button" class="zone-reset" id="resetZoneFilters">Restablecer filtros</button>
+        <button type="button" class="zone-ubicacion" id="zoneUbicacion"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>Usar mi ubicación</button>
+        <span class="zone-ubicacion-estado" id="zoneUbicacionEstado" role="status" aria-live="polite"></span>
       </div>
+      <figure class="zone-mapa" aria-labelledby="zoneMapaTitulo">
+        <figcaption>
+          <strong id="zoneMapaTitulo">Tu lugar en el mapa</strong>
+          <span id="zoneMapaLugar" aria-live="polite">Colombia</span>
+          <dl class="zone-mapa-ficha" id="zoneMapaFicha" aria-live="polite"></dl>
+          <small class="zone-mapa-nota" id="zoneMapaNota" hidden>Este municipio no aparece en el mapa municipal del DANE de 2024; se muestra su departamento.</small>
+          <small>Toca un departamento y luego un municipio para elegirlos, escribe el municipio en su casilla o usa «Usar mi ubicación». Con + y − acercas o alejas el mapa, y al estar cerca puedes arrastrarlo. El mapa se acerca a la región, el departamento o el municipio que elijas, y vuelve a todo el país con «Restablecer filtros». Límites municipales: MGN 2024 del DANE.</small>
+        </figcaption>
+        <div class="zone-mapa-marco">
+          <div class="zone-mapa-lienzo" id="zoneMap"></div>
+          <div class="zone-mapa-zoom" role="group" aria-label="Acercar o alejar el mapa">
+            <button type="button" id="zoneZoomMas" aria-label="Acercar" title="Acercar">+</button>
+            <button type="button" id="zoneZoomMenos" aria-label="Alejar" title="Alejar">−</button>
+          </div>
+        </div>
+      </figure>
       <div class="zone-annual-download">
         <label for="zoneAnnualCsvYear">Descargar datos nacionales en CSV
           <select id="zoneAnnualCsvYear"></select>
@@ -346,7 +369,7 @@ try {
     <div class="dbf" id="dbf">
       <div class="dbv" id="dbv">
         <div class="dbi"><i></i><i></i><i></i><i></i><i></i></div>
-        <h3>Aquí irá el dashboard</h3>
+        <h3>Cargando el dashboard de Power BI</h3>
         <p>El dashboard se carga desde Power BI. Si no aparece incrustado, ábrelo en otra pestaña.</p>
       </div>
     </div>
@@ -468,7 +491,7 @@ try {
             <div class="dwp-cuerpo" id="dwtDia"></div>
           </section>
         </div>
-        <div class="dw-nota">El detalle por mes y por día solo existe para todo el país: el filtro de departamento no se aplica en esta página.</div>
+        <div class="dw-nota">Con un departamento elegido, los meses y los días se calculan con los casos de ese departamento.</div>
       </div>
       <div class="dwp" id="dwModalidad" role="tabpanel" aria-labelledby="dwPagModalidad" hidden>
         <ul class="dwp-cifras" id="dwmCifras"></ul>
@@ -494,7 +517,7 @@ try {
             <div class="dwp-cuerpo" id="dwmExtra"></div>
           </section>
         </div>
-        <div class="dw-nota">Este detalle solo existe para todo el país. Cada característica aparece cuando al menos el 60 % de los casos de la selección la registra. La base no incluye la hora.</div>
+        <div class="dw-nota">Con un departamento elegido, todo se calcula con los casos de ese departamento. Cada característica aparece cuando al menos el 60% de los casos de la selección la registra. La base no incluye la hora.</div>
       </div>
       <div class="dwp" id="dwMunicipios" role="tabpanel" aria-labelledby="dwPagMunicipios" hidden>
         <ul class="dwp-cifras" id="dwuCifras"></ul>
@@ -592,7 +615,7 @@ try {
       <div class="rpubs-summary" aria-label="Cobertura del informe">
         <span>Periodo</span><strong>2020–2026</strong>
         <span>Casos SIEDCO</span><strong id="rpubsCases">Calculando…</strong>
-        <small>Datos hasta noviembre de 2026 (mes incompleto)</small>
+        <small>Cifras de este cuadro y de los hallazgos: datos de Indecol hasta noviembre de 2026 (mes incompleto)</small>
       </div>
     </div>
     <p class="data-note">RPubs no permite incrustar esta publicación en la página; usa el botón para abrirla en una pestaña nueva.</p>
@@ -625,7 +648,7 @@ try {
     </section>
     <section class="data-panel hd-ancla" id="hdSecDiagrama">
       <h3>Cómo se pasó de 18 a 34 delitos</h3>
-      <p>Cada línea une un delito de 2010 (izquierda) con los delitos actuales que se desprenden de él (derecha); los abanicos muestran de dónde salió cada delito nuevo. Los delitos que siguen igual y no tienen ramas van juntos en un bloque. Pasa el cursor o toca un delito para ver su norma, año y casos. Los botones de color filtran el diagrama.</p>
+      <p>Cada línea une un delito de 2010 (izquierda) con los delitos actuales que se desprenden de él (derecha); los abanicos muestran de dónde salió cada delito nuevo. Los delitos que siguen igual y no tienen ramas van juntos en un bloque. Junto a cada delito está su parte de los casos 2020–2026, y bajo cada delito de 2010, lo que suman sus ramas. Pasa el cursor o toca un delito para ver su norma, año y casos. Los botones de color filtran el diagrama.</p>
       <div class="hd-filtro" id="hdFiltro" role="group" aria-label="Filtrar el diagrama por tipo de cambio"></div>
       <p class="hd-columnas"><span>18 delitos de impacto (2010)</span><span>34 delitos del portal (2026)</span></p>
       <ul class="hd-mapa" id="hdMapa"></ul>
@@ -640,7 +663,7 @@ try {
     </section>
     <section class="data-panel" id="hdSecFamilias">
       <h3>Delitos por familia (bien jurídico)</h3>
-      <p>Agrupa los 34 delitos según lo que protege la ley. El patrimonio económico (13) y la violencia contra las personas (10) son las familias más grandes y suman 8 de los 16 delitos agregados.</p>
+      <p>Agrupa los 34 delitos según lo que protege la ley. El patrimonio económico (13) y la violencia contra las personas (10) son las familias más grandes y suman 8 de los 16 delitos agregados. A la derecha, la parte de los casos que reúne cada familia. <strong>Toca un color o el nombre de una familia</strong> para ver sus delitos.</p>
       <ul class="hd-leyenda" data-hd-leyenda></ul>
       <ul class="hd-familias" id="hdFamilias"></ul>
     </section>
@@ -686,6 +709,86 @@ try {
   </div>
 </section>
 
+<section class="pg" id="jovenes">
+  <div class="blk analysis-page jv-page">
+    <div class="pg-cab">
+    <svg class="pg-cab-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l5-6 4 3 7-9M15 8h5v5"/></svg>
+    <span class="data-eyebrow">Decide tu camino</span>
+    <h2>Jóvenes</h2>
+    <p>Datos, riesgos de hoy y a quién acudir, explicados sin rodeos. Esta sección no es para señalar a nadie: es para que conozcas tus derechos, evites problemas y sepas qué hacer si algo pasa.</p>
+    </div>
+    <div class="hd-indice" id="jvIndice" role="group" aria-label="Partes de la sección Jóvenes">
+      <button type="button" data-ir="jvDatos">En los datos</button><button type="button" data-ir="jvRiesgos">Riesgos de hoy</button><button type="button" data-ir="jvConsecuencias">Consecuencias</button><button type="button" data-ir="jvQuiz">¿Qué harías?</button><button type="button" data-ir="jvAyuda">Pedir ayuda</button><button type="button" data-ir="jvCaminos">Otros caminos</button>
+    </div>
+
+    <section class="data-panel hd-ancla" id="jvDatos">
+      <h3>Los jóvenes en los datos</h3>
+      <p>El SIEDCO clasifica a las personas en tres grupos de edad: adultos, jóvenes y menores. En los delitos, la edad es la de la <strong>víctima</strong>; en las capturas, la de la persona capturada.</p>
+      <div class="jv-grupo" role="group" aria-label="Grupo de edad">
+        <button type="button" data-grupo="jovenes" aria-pressed="true">Jóvenes</button><button type="button" data-grupo="menores" aria-pressed="false">Menores</button>
+      </div>
+      <ul class="jv-cifras" id="jvCifras"></ul>
+      <h4 class="jv-sub" id="jvBarrasTitulo">Delitos con más víctimas</h4>
+      <ol class="jv-barras" id="jvBarras"></ol>
+      <h4 class="jv-sub">Casos por año</h4>
+      <div class="jv-anios" id="jvAnios"></div>
+      <p class="data-note" id="jvNota"></p>
+      <p><a href="#tu-zona">Ver los datos de tu municipio en Tu zona →</a></p>
+    </section>
+
+    <section class="data-panel hd-ancla" id="jvRiesgos">
+      <h3>Riesgos de hoy</h3>
+      <p>Algunas trampas no parecen delitos al principio. Así funcionan y así te cuidas.</p>
+      <ul class="jv-riesgos">
+        <li><strong>Sextorsión</strong><span>Alguien consigue fotos o videos íntimos y amenaza con publicarlos si no pagas o envías más.</span><em>No pagues ni envíes nada más. Guarda los pantallazos, bloquea y denuncia en el CAI Virtual o en el 122. No es tu culpa.</em></li>
+        <li><strong>Prestar tu cuenta</strong><span>Te pagan por recibir una transferencia en tu cuenta o billetera digital y pasarla a otra.</span><em>Esa plata puede venir de estafas o extorsiones, y la cuenta está a tu nombre: puedes terminar investigado.</em></li>
+        <li><strong>Estafas en redes</strong><span>Empleos fáciles, ventas con precios demasiado buenos, premios o «inversiones» que piden un pago primero.</span><em>Desconfía de quien te apura o pide códigos y claves. Nunca compartas el código que te llega por mensaje.</em></li>
+        <li><strong>«Mandados» y reclutamiento</strong><span>Te ofrecen plata, ropa o respeto por llevar un paquete, vigilar una esquina o «hacer un favor».</span><em>Así empiezan el microtráfico y el reclutamiento. Si te presionan, no estás solo: llama al 141 o al 123.</em></li>
+        <li><strong>Armas</strong><span>Guardarle un arma a alguien, cargarla «por seguridad» o mostrarla en redes.</span><em>Portar un arma de fuego sin permiso es un delito, aunque no la uses ni sea tuya.</em></li>
+        <li><strong>Retos virales y difusión</strong><span>Retos que piden dañar cosas, agredir o grabar a alguien, y reenviar fotos o videos íntimos de otras personas.</span><em>Dañar bienes, agredir o difundir contenido íntimo de alguien puede ser delito. Si lo recibes, no lo reenvíes.</em></li>
+      </ul>
+    </section>
+
+    <section class="data-panel hd-ancla" id="jvConsecuencias">
+      <h3>Consecuencias reales</h3>
+      <p>Lo que pasa depende de la edad que tengas cuando ocurren los hechos.</p>
+      <ol class="hd-formas">
+        <li><strong>Desde los 18 años.</strong> Se aplica la justicia penal de adultos. Una condena queda como antecedente judicial y puede cerrarte puertas en empleos, visas y cargos públicos.</li>
+        <li><strong>De 14 a 17 años.</strong> Se aplica el Sistema de Responsabilidad Penal para Adolescentes (Ley 1098 de 2006). Las sanciones buscan educar y reparar, pero van desde reglas de conducta y servicio a la comunidad hasta la privación de la libertad en un centro especializado en los casos graves.</li>
+        <li><strong>Menores de 14 años.</strong> No son juzgados penalmente: el ICBF interviene para proteger sus derechos. Si un adulto te dice «hazlo tú, que a ti no te pasa nada», te está usando, y eso también es un delito suyo.</li>
+        <li><strong>A cualquier edad.</strong> Un proceso afecta a tu familia, tus estudios y tu tranquilidad, y a la víctima le deja un daño real. Pedir ayuda a tiempo siempre es mejor que esperar.</li>
+      </ol>
+      <p class="data-note">Información general para orientarte; no reemplaza la asesoría de un abogado o un defensor público.</p>
+    </section>
+
+    <section class="data-panel hd-ancla" id="jvQuiz">
+      <h3>¿Qué harías?</h3>
+      <p>Situaciones que le pasan a cualquiera. Elige una respuesta y mira por qué. Cada ronda trae 6 situaciones al azar de un banco de 40, y no se repiten hasta que hayas visto todas.</p>
+      <div class="jv-quiz" id="jvQuizCaja" aria-live="polite"></div>
+    </section>
+
+    <section class="data-panel hd-ancla" id="jvAyuda">
+      <h3>Pedir ayuda según tu situación</h3>
+      <p><strong>Si hay peligro inmediato, llama al 123.</strong> Elige lo que se parece a lo que estás viviendo.</p>
+      <div class="jv-rutas" role="tablist" aria-label="Situaciones">
+        <button type="button" role="tab" id="jvTabPaso" data-ruta="paso" aria-selected="true" aria-controls="jvRuta">Me pasó algo</button><button type="button" role="tab" id="jvTabPresion" data-ruta="presion" aria-selected="false" aria-controls="jvRuta" tabindex="-1">Me están presionando</button><button type="button" role="tab" id="jvTabCometi" data-ruta="cometi" aria-selected="false" aria-controls="jvRuta" tabindex="-1">Ya hice algo</button><button type="button" role="tab" id="jvTabAmigo" data-ruta="amigo" aria-selected="false" aria-controls="jvRuta" tabindex="-1">Quiero ayudar a alguien</button>
+      </div>
+      <div class="jv-ruta" id="jvRuta" role="tabpanel" aria-labelledby="jvTabPaso"></div>
+    </section>
+
+    <section class="data-panel hd-ancla" id="jvCaminos">
+      <h3>Otros caminos</h3>
+      <p>El tiempo libre y las ganas de salir adelante tienen opciones gratuitas o de bajo costo.</p>
+      <ul class="jv-riesgos jv-caminos">
+        <li><strong>Estudiar en el SENA</strong><span>Cursos cortos, técnicos y tecnólogos gratuitos, presenciales y virtuales.</span><em>Revisa la oferta y las fechas de inscripción en la página del SENA o en la sede de tu ciudad.</em><a href="https://www.sena.edu.co/" target="_blank" rel="noopener noreferrer">Ver la oferta del SENA ↗</a></li>
+        <li><strong>Emprender</strong><span>El SENA también acompaña ideas de negocio y tiene el Fondo Emprender para financiarlas.</span><em>Lleva tu idea al centro de emprendimiento del SENA más cercano: te ayudan a convertirla en un plan.</em><a href="https://www.fondoemprender.com/" target="_blank" rel="noopener noreferrer">Conocer el Fondo Emprender ↗</a></li>
+        <li><strong>Deporte y cultura</strong><span>Las alcaldías tienen escuelas deportivas, casas de la cultura y bibliotecas con actividades gratuitas.</span><em>Pregunta en la alcaldía o la casa de la cultura de tu municipio.</em></li>
+        <li><strong>Participar</strong><span>Cada municipio tiene un Consejo Municipal de Juventud y una plataforma de juventudes donde puedes proponer y votar.</span><em>Busca la oficina de juventud de tu alcaldía.</em></li>
+      </ul>
+    </section>
+  </div>
+</section>
+
 <section class="pg" id="guia">
   <div class="blk analysis-page">
     <div class="pg-cab">
@@ -699,7 +802,7 @@ try {
     </div>
     <section class="data-panel hd-ancla" id="gdDenuncia">
       <h3>Dónde denunciar</h3>
-      <p><strong>Si hay peligro inmediato, llama al 123.</strong> Indecol no recibe denuncias: estos son los canales oficiales, revisados en noviembre de 2026. Toca una tarjeta para llamar o abrir el sitio.</p>
+      <p><strong>Si hay peligro inmediato, llama al 123.</strong> Indecol no recibe denuncias: estos son los canales oficiales, revisados en noviembre de 2026. Usa «Llamar» para abrir el marcador o «Sitio web» para ir a la página oficial.</p>
       <ul class="canales" id="gdCanales"></ul>
     </section>
     <section class="data-panel hd-ancla" id="gdTerminos">
@@ -715,7 +818,7 @@ try {
       <ul>
         <li>Casos: base final del SIEDCO de la Policía Nacional, de enero de 2020 a noviembre de 2026, con <span id="gdRegistros">—</span> registros que suman <span id="gdCasos">—</span> casos.</li>
         <li>Población: <a href="https://www.dane.gov.co/index.php/estadisticas-por-tema/demografia-y-poblacion/proyecciones-de-poblacion" target="_blank" rel="noopener noreferrer">proyecciones del DANE</a> por departamento y municipio, actualizadas el 30 de julio de 2025.</li>
-        <li>Mapa: Marco Geoestadístico Nacional 2018 del DANE.</li>
+        <li>Mapas: Marco Geoestadístico Nacional del DANE, versión 2018 para los departamentos y versión 2024 para los municipios de «Tu zona».</li>
       </ul>
       <h4>Cómo se calculan las cifras</h4>
       <ul>
@@ -724,7 +827,7 @@ try {
         <li>Los registros sin municipio reportado suman en los totales, pero no entran en los conteos ni en los listados de municipios.</li>
         <li>La tasa es el promedio anual de casos por cada 100.000 habitantes: casos de los años completos divididos entre la población de esos mismos años.</li>
         <li>La comparación del mismo periodo usa los meses de enero a octubre, porque noviembre de 2026 está incompleto.</li>
-        <li>En «¿Cómo, dónde y a quién?», cada característica aparece cuando al menos el 60 % de los casos la tiene. Los porcentajes se calculan sobre los casos con el dato.</li>
+        <li>En «¿Cómo, dónde y a quién?», cada característica aparece cuando al menos el 60% de los casos la tiene. Los porcentajes se calculan sobre los casos con el dato.</li>
       </ul>
       <h4>Lo que estas cifras no dicen</h4>
       <ul>
@@ -782,20 +885,22 @@ try {
   </footer>
 </template>
 
-<script defer src="assets/data/catalogo.js"></script>
-<script defer src="assets/data/departamentos.js"></script>
-<script defer src="assets/data/incautaciones.js"></script>
-<script defer src="assets/data/historia.js"></script>
-<script defer src="assets/data/poblacion.js"></script>
-<script defer src="assets/data/comparativos.js"></script>
-<script defer src="assets/data/descargas.js"></script>
-<script defer src="js/historia.js"></script>
-<script defer src="js/mejoras.js"></script>
-<script defer src="js/guia.js"></script>
-<script defer src="js/app.js"></script>
-<script defer src="js/dashboard.js"></script>
-<script defer src="js/dashboard-paginas.js"></script>
-<script defer src="js/silabas.js"></script>
+<script defer src="assets/data/catalogo.js?v=20261204l"></script>
+<script defer src="assets/data/departamentos.js?v=20261204l"></script>
+<script defer src="assets/data/incautaciones.js?v=20261204l"></script>
+<script defer src="assets/data/historia.js?v=20261204l"></script>
+<script defer src="assets/data/poblacion.js?v=20261204l"></script>
+<script defer src="assets/data/comparativos.js?v=20261204l"></script>
+<script defer src="assets/data/descargas.js?v=20261204l"></script>
+<script defer src="js/historia.js?v=20261204l"></script>
+<script defer src="js/mejoras.js?v=20261204l"></script>
+<script defer src="assets/data/jovenes.js?v=20261204l"></script>
+<script defer src="js/guia.js?v=20261204l"></script>
+<script defer src="js/jovenes.js?v=20261204l"></script>
+<script defer src="js/app.js?v=20261204l"></script>
+<script defer src="js/dashboard.js?v=20261204l"></script>
+<script defer src="js/dashboard-paginas.js?v=20261204l"></script>
+<script defer src="js/silabas.js?v=20261204l"></script>
 <button class="chat-bubble" id="chatToggle" type="button" aria-label="Abrir el chat de datos" aria-expanded="false" aria-controls="chatPanel">
   <img src="assets/images/favicon.png" alt="">
   <span class="chat-badge" id="chatBadge" hidden></span>

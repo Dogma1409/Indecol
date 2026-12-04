@@ -3,7 +3,7 @@
 Run from the project root after scripts/generar_catalogo.py:
     python scripts/generar_perfiles.py
 
-Needs openpyxl and, besides DataBase/Delitos_final.csv, the two DANE population
+Needs openpyxl and, besides DataBase/Hecho_Final.csv, the two DANE population
 workbooks in DataBase/ (see POPULATION_URL).
 
 Writes:

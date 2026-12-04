@@ -4,7 +4,7 @@
 // con guiones invisibles, que solo se ven cuando la palabra queda al final de un renglón.
 (function(){
  // la misma lista de textos que se justifican en css/styles.css
- const TEXTOS=".pg :is(p,.chart-reading,.analysis-narrative,.analysis-steps li,.puntos li,.hd-formas li,.accesos span,.analysis-controls>span,.zone-annual-note,.zone-annual-status,.canales a>span,.map-selection span,.gd-glosario dd,#gdMetodo li,.finding-card small):not(.dbv *,.team-cards *,.zone-barra *,.data-empty)";
+ const TEXTOS=".pg :is(p,.chart-reading,.analysis-narrative,.analysis-steps li,.puntos li,.hd-formas li,.accesos span,.analysis-controls>span,.zone-annual-note,.zone-annual-status,.canales li>div>span,.map-selection span,.gd-glosario dd,#gdMetodo li,.finding-card small,.zone-summary small,.ms-nota,figcaption small,.jv-riesgos :is(span,em),.jv-pasos li,.jv-conclusion li,.dw-sub,.dw-nota,.dw-lectura,.dwi-intro,.dwi-pie,.today-stat small,.rpubs-summary small,.dwz-nota):not(.dbv *,.team-cards *,.zone-barra *,.data-empty)";
  const GUION="­";
  const VOCAL=/[aeiouáéíóúü]/;
  // parejas de consonantes que no se separan

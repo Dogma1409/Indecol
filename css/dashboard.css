@@ -490,3 +490,62 @@
 @media(min-width:1100px) and (max-width:1599px){.dw-filtros output{position:absolute;width:1px;height:1px;min-width:0;overflow:hidden;clip:rect(0,0,0,0)}}
 @media(max-width:1099px){.dw-barra .dw-presentar{display:none}}
 @media print{.dsw{display:none}}
+
+/* el texto corrido del dashboard también va justificado */
+.pg .dw :is(.dw-sub,.dw-nota,.dwi-intro,.dwi-pie){text-align:justify;hyphens:manual}
+/* lectura automática bajo cada gráfico */
+.dw-lectura{margin:12px 0 0;padding:10px 12px;border-left:3px solid var(--oro-d);border-radius:0 10px 10px 0;background:#E6BF8B26;color:var(--ink);font-size:12.5px;line-height:1.6;text-align:justify;hyphens:manual}
+.dw-lectura b{color:var(--azul)}
+@media(max-width:560px){.dw-lectura{font-size:12px;padding:8px 10px}}
+/* en pantallas anchas el tablero ocupa la altura de la ventana: se le suma el espacio de las lecturas */
+@media(min-width:1100px){
+ .dw-rejilla{height:max(720px,100vh - 150px)}
+ .dwp-rejilla{height:calc(max(720px,100vh - 150px) + 31px)}
+ .dw-lectura{flex:none;margin-top:8px;padding:6px 10px;font-size:11.5px;line-height:1.5}
+}
+/* en pantalla completa las lecturas no caben: el tablero se presenta limpio */
+.dw:fullscreen .dw-lectura{display:none}
+/* zona urbana o rural: barra apilada, leyenda con casos y parte rural por año */
+.dwz{display:flex;flex:1;flex-direction:column;gap:10px;min-height:0}
+.dwz-titular{margin:0;font-size:14px;line-height:1.35;color:var(--mute)}
+.dwz-titular b{font-size:30px;font-weight:800;color:var(--noche);margin-right:4px}
+.dwz-barra{display:flex;gap:2px;height:26px;border-radius:8px;overflow:hidden;transform-origin:left;animation:dwz-crece 1s cubic-bezier(.2,.8,.2,1) .3s backwards}
+.dwz-barra i{min-width:5px;transition:filter .2s}
+.dwz-barra i:is(:hover,:focus-visible){filter:brightness(1.25);outline:none}
+@keyframes dwz-crece{from{transform:scaleX(0)}}
+.dwz-leyenda{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.dwz-leyenda li{display:grid;grid-template-columns:10px 1fr auto 46px;align-items:center;gap:8px;font-size:12.5px}
+.dwz-leyenda i{width:10px;height:10px;border-radius:3px}
+.dwz-leyenda b{font-variant-numeric:tabular-nums}
+.dwz-leyenda em{font-style:normal;font-weight:700;text-align:right;color:var(--noche)}
+.dwz-anios{display:flex;flex:1;flex-direction:column;min-height:110px}
+.dwz-anios h4{margin:0 0 4px;font-size:12px;font-weight:700;color:var(--noche)}
+.dwz-cols{display:flex;flex:1;gap:6px;align-items:stretch;margin:0;padding:0;list-style:none;min-height:0}
+.dwz-cols li{display:flex;flex:1;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;min-width:0}
+.dwz-cols span{width:100%;max-width:34px;border-radius:4px 4px 0 0;background:var(--oro-d);transform-origin:bottom;animation:dw-sube .8s cubic-bezier(.2,1.2,.35,1) .45s backwards}
+.dwz-cols li.parcial span{background:repeating-linear-gradient(135deg,var(--oro-d) 0 5px,#E6BF8B 5px 10px)}
+.dwz-cols li.apagada{opacity:.4}
+.dwz-cols b{font-size:11px;font-variant-numeric:tabular-nums}
+.dwz-cols small{font-size:10.5px;color:var(--mute)}
+.dwz-cols li:is(:hover,:focus-visible){outline:none}
+.dwz-cols li:is(:hover,:focus-visible) span{filter:brightness(1.2)}
+.dwz-nota{margin:0;font-size:11px;line-height:1.45;color:var(--mute);text-align:justify}
+.dwz>:not(.dwz-anios){flex:none}
+.dwz-anios{flex:1 1 0;min-height:76px}
+.dwz{gap:8px}
+.dwz-titular b{font-size:26px}
+.dwz-anios h4 small{font-weight:400;color:var(--mute)}
+.dwz-anios{min-height:64px}
+.dwz-leyenda{gap:2px}
+.dwz-nota{margin-top:-4px}
+.dwz-cabeza{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,210px);gap:6px 14px;align-items:center}
+@media(max-width:560px){.dwz-cabeza{grid-template-columns:minmax(0,1fr)}}
+.pg .dwz-titular{text-align:left}
+@media(max-width:1099px){.dwz-anios{flex:none;min-height:0;height:130px}}
+@media(min-width:561px) and (max-width:1099px){.dwz-anios{height:104px}.dwz-titular b{font-size:22px}}
+.dwz-compara{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 8px;align-items:center}
+.dwz-compara>span{font-size:11.5px;font-weight:700;color:var(--noche)}
+.dwz-compara .dwz-barra{height:20px}
+.dwz-compara .dwz-pob{height:12px;opacity:.75;animation-delay:.5s}
+.dwz-nota:empty{display:none}
+@media(min-width:1100px) and (max-width:1299px){.dwz{gap:6px}.dwz-titular{font-size:13px}.dwz-titular b{font-size:22px}.dwz-anios{min-height:48px}.dwz-compara .dwz-barra{height:16px}.dwz-compara .dwz-pob{height:10px}}

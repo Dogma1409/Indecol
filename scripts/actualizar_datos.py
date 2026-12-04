@@ -4,7 +4,7 @@ Run from the project root:
     python scripts/actualizar_datos.py "Delitos Actualizar"
 
 Every *.xlsx in the folder is one crime exported from the SIEDCO portal. The
-years present in those workbooks are removed from DataBase/Delitos_final.csv
+years present in those workbooks are removed from DataBase/Hecho_Final.csv
 and DataBase/Delitos_final_original.csv and the converted rows take their
 place. The rest of the file is copied byte by byte. Afterwards run
 scripts/corregir_datos.py (it fixes places) and then the other generators.
@@ -26,7 +26,7 @@ import openpyxl
 
 from generar_catalogo import SOURCE
 
-ORIGINAL = SOURCE.with_name(f"{SOURCE.stem}_original.csv")
+ORIGINAL = SOURCE.with_name("Delitos_final_original.csv")
 DAYS = {"lun.": "LUNES", "mar.": "MARTES", "mié.": "MIERCOLES", "jue.": "JUEVES",
         "vie.": "VIERNES", "sáb.": "SABADO", "dom.": "DOMINGO"}
 MONTHS = {"ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO",

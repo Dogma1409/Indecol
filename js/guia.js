@@ -2,12 +2,12 @@
 // Se carga antes que app.js: solo define datos y funciones que app.js llama.
 // Canales revisados en los sitios oficiales en noviembre de 2026.
 const CANALES={
- "123":{icono:"M7 18v-5a5 5 0 0110 0v5M4 21h16M5 18h14M12 3v2M4.5 5.5L6 7M19.5 5.5L18 7",marca:"123",nombre:"Línea única de emergencias",texto:"Para un peligro inmediato o un hecho que está ocurriendo.",href:"tel:123"},
- "122":{icono:"M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 006 0zM19 7l-3 7a3 3 0 006 0z",marca:"122",nombre:"Fiscalía General de la Nación",texto:"Denuncias y orientación las 24 horas desde celular. Desde teléfono fijo: 01 8000 919 748.",href:"tel:122"},
- "155":{icono:"M12 11C9 9 7 7.4 7 5.4A2.5 2.5 0 0112 4.5a2.5 2.5 0 015 .9c0 2-2 3.6-5 5.6zM3 14h5l4 2h3a1.5 1.5 0 010 3h-4M15 17.5l4.5-2.5a1.5 1.5 0 011.5 2.5L16 21H8l-5-2",marca:"155",nombre:"Línea 155 Salvia · violencias de género",texto:"Orientación gratuita las 24 horas, en especial a mujeres víctimas. No recibe denuncias penales: orienta y acompaña para denunciar.",href:"tel:155"},
- "141":{icono:"M8 8.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM3.5 21v-6.5a4.5 4.5 0 019 0V21M17 12.5a2 2 0 100-4 2 2 0 000 4zM14.5 21v-3.5a2.5 2.5 0 015 0V21",marca:"141",nombre:"ICBF · niñas, niños y adolescentes",texto:"Protección, emergencia y orientación las 24 horas.",href:"tel:141"},
- "165":{icono:"M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 8v5M12 16.5v.01",marca:"165",nombre:"Gaula · extorsión y secuestro",texto:"Reporta una extorsión o un secuestro y recibe orientación.",href:"tel:165"},
- trata:{icono:"M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1M4 4l2.5 2.5M20 20l-2.5-2.5",marca:"01 8000 52 20 20",nombre:"Línea nacional contra la trata de personas",texto:"Orientación y denuncia gratuita.",href:"tel:018000522020"},
+ "123":{icono:"M7 18v-5a5 5 0 0110 0v5M4 21h16M5 18h14M12 3v2M4.5 5.5L6 7M19.5 5.5L18 7",marca:"123",nombre:"Línea única de emergencias",texto:"Para un peligro inmediato o un hecho que está ocurriendo.",href:"tel:123",web:"https://www.policia.gov.co/"},
+ "122":{icono:"M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 006 0zM19 7l-3 7a3 3 0 006 0z",marca:"122",nombre:"Fiscalía General de la Nación",texto:"Denuncias y orientación las 24 horas desde celular. Desde teléfono fijo: 01 8000 919 748.",href:"tel:122",web:"https://www.fiscalia.gov.co/colombia/servicios-de-informacion-al-ciudadano/donde-y-como-denunciar/"},
+ "155":{icono:"M12 11C9 9 7 7.4 7 5.4A2.5 2.5 0 0112 4.5a2.5 2.5 0 015 .9c0 2-2 3.6-5 5.6zM3 14h5l4 2h3a1.5 1.5 0 010 3h-4M15 17.5l4.5-2.5a1.5 1.5 0 011.5 2.5L16 21H8l-5-2",marca:"155",nombre:"Línea 155 Salvia · violencias de género",texto:"Orientación gratuita las 24 horas, en especial a mujeres víctimas. No recibe denuncias penales: orienta y acompaña para denunciar.",href:"tel:155",web:"https://www.policia.gov.co/noticia/trabajamos-por-los-derechos-mujer-linea-155"},
+ "141":{icono:"M8 8.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM3.5 21v-6.5a4.5 4.5 0 019 0V21M17 12.5a2 2 0 100-4 2 2 0 000 4zM14.5 21v-3.5a2.5 2.5 0 015 0V21",marca:"141",nombre:"ICBF · niñas, niños y adolescentes",texto:"Protección, emergencia y orientación las 24 horas.",href:"tel:141",web:"https://www.icbf.gov.co/linea-141"},
+ "165":{icono:"M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 8v5M12 16.5v.01",marca:"165",nombre:"Gaula · extorsión y secuestro",texto:"Reporta una extorsión o un secuestro y recibe orientación.",href:"tel:165",web:"https://www.policia.gov.co/index.php/jefatura-nacional-del-servicio-de-policia/diase"},
+ trata:{icono:"M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1M4 4l2.5 2.5M20 20l-2.5-2.5",marca:"01 8000 52 20 20",nombre:"Línea nacional contra la trata de personas",texto:"Orientación y denuncia gratuita.",href:"tel:018000522020",web:"https://www.minjusticia.gov.co/programas-co/LegalApp/Paginas/Que-puedo-hacer-si-conozco-casos-de-personas-que-son-trasladadas-a-otro-pa%C3%ADs-o-ciudad-para-ser-explotadas.aspx"},
  adenunciar:{icono:"M5 5h14v10H5zM2 19h20M9 10l2 2 4-4",marca:"En línea",nombre:"ADenunciar",texto:"Portal de denuncia virtual de la Policía y la Fiscalía. Su botón «Denuncia en línea» abre el formulario de la Fiscalía.",href:"https://adenunciar.policia.gov.co/Adenunciar/"},
  facil:{icono:"M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7",marca:"En línea",nombre:"Denuncia Fácil de la Fiscalía",texto:"Reporte virtual de hechos delictivos a cualquier hora.",href:"https://sicecon.fiscalia.gov.co/denuncia/ingresoPrincipal"},
  cai:{icono:"M3 4h18v12H3zM8 20h8M12 16v4M12 6.5l3.5 1.3v2.4c0 2-1.5 3.2-3.5 3.8-2-.6-3.5-1.8-3.5-3.8V7.8z",marca:"En línea",nombre:"CAI Virtual de la Policía",texto:"Orientación y reportes sobre delitos por internet.",href:"https://caivirtual.policia.gov.co/"},
@@ -54,12 +54,18 @@ const fichaDelito=crime=>{
  const clave=Object.keys(FICHAS).filter(key=>crime.id.endsWith(`-${key}`)).sort((a,b)=>b.length-a.length)[0];
  return FICHAS[clave]||null;
 };
-const enlaceCanal=canal=>`href="${canal.href}"${canal.href.startsWith("http")?' target="_blank" rel="noopener noreferrer"':""}`;
+const enlaceCanal=href=>`href="${href}"${href.startsWith("http")?' target="_blank" rel="noopener noreferrer"':""}`;
+// «Llamar» abre el marcador del celular o la app de llamadas del computador
 const tarjetaCanal=id=>{
  const canal=CANALES[id];
- const tipo=canal.href.startsWith("tel:")?"tel":id==="sedes"?"sede":"web";
- const accion={tel:"Llamar →",web:"Abrir sitio ↗",sede:"Ver sedes ↗"}[tipo];
- return `<li><a class="canal-${tipo}" ${enlaceCanal(canal)}><i aria-hidden="true"><svg class="icono" viewBox="0 0 24 24"><path d="${canal.icono}"/></svg></i><b>${canal.marca}</b><strong>${canal.nombre}</strong><span>${canal.texto}</span><em>${accion}</em></a></li>`;
+ const telefono=canal.href.startsWith("tel:");
+ const tipo=telefono?"tel":id==="sedes"?"sede":"web";
+ const web=telefono?canal.web:canal.href;
+ const acciones=[
+  telefono?`<a class="canal-llamar" href="${canal.href}" aria-label="Llamar al ${canal.marca}">Llamar</a>`:"",
+  web?`<a class="canal-sitio" ${enlaceCanal(web)}>${tipo==="sede"?"Ver sedes":telefono?"Sitio web":"Abrir sitio"} ↗</a>`:""
+ ].join("");
+ return `<li><div class="canal-${tipo}" data-canal="${id}"><i aria-hidden="true"><svg class="icono" viewBox="0 0 24 24"><path d="${canal.icono}"/></svg></i><b>${canal.marca}</b><strong>${canal.nombre}</strong><span>${canal.texto}</span><div class="canal-acciones">${acciones}</div></div></li>`;
 };
 // recuadro al final de cada ficha de delito
 function cajaDenuncia(crime){

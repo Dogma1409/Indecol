@@ -16,8 +16,9 @@ function tasaAnual(casosDelAnio,poblacion,range){
 }
 const redondearTasa=valor=>valor===null?null:enteroOMenor(valor);
 const fmtTasa=valor=>valor===null?"—":fmtData(redondearTasa(valor));
-function textoAniosTasa(range){
- const years=aniosParaTasa(range);
+// con población, solo cuentan los años en que el DANE la tiene (un municipio nuevo no la tiene antes de existir)
+function textoAniosTasa(range,poblacion){
+ const years=aniosParaTasa(range).filter(year=>!poblacion||poblacion[POBLACION.years.indexOf(year)]);
  if(!years.length)return "";
  return years.length===1?`año ${years[0]}`:`promedio anual ${years[0]}–${years.at(-1)}`;
 }
@@ -88,7 +89,8 @@ function lecturaComparable(puntos,area){
  if(!anterior||!puntos.some(item=>item.value))return "No hay casos suficientes para comparar este periodo.";
  const cambio=variacion(anterior.value,actual.value);
  const orden=[...puntos].sort((a,b)=>b.value-a.value);
- return `De ${periodoComparable().replace("–"," a ")} de ${actual.label}, ${area} suma ${fmtData(actual.value)} casos${cambio===null?` (en ${anterior.label} no hubo casos)`:`, ${fmtCambio(Math.abs(cambio))}% ${cambio>=0?"más":"menos"} que en los mismos meses de ${anterior.label} (${fmtData(anterior.value)})`}. En esos meses, el año con más casos fue ${orden[0].label} (${fmtData(orden[0].value)}) y el de menos, ${orden.at(-1).label} (${fmtData(orden.at(-1).value)}).`;
+ const meses=`${periodoComparable().replace("–"," a ")} de ${actual.label}`;
+ return `${cambio===null?`De ${meses}, ${area} suma ${fmtData(actual.value)} casos (en ${anterior.label} no hubo casos)`:`Frente a los mismos meses de ${anterior.label}, los casos ${cambio>=0?"suben":"bajan"} ${fmtCambio(Math.abs(cambio))}%: de ${meses}, ${area} suma ${fmtData(actual.value)}, contra ${fmtData(anterior.value)}`}. En esos meses, el año con más casos fue ${orden[0].label} (${fmtData(orden[0].value)}) y el de menos, ${orden.at(-1).label} (${fmtData(orden.at(-1).value)}).`;
 }
 function seccionMismoPeriodoDelito(crime){
  const puntos=COMPARATIVOS.years.map(year=>({label:String(year),value:casosEnMeses(crime,year)}));
@@ -174,7 +176,7 @@ function lecturaPerfil(items,conDato,total){
  const orden=items.filter(item=>item.label!=="Otros").sort((a,b)=>b.value-a.value);
  const [primero,...resto]=orden;
  if(!primero)return "";
- const frases=[`Entre los casos que traen este dato, ${primero.label} reúne ${porcentaje(primero.value,conDato)} (${fmtData(primero.value)} casos).`];
+ const frases=[`«${primero.label}» encabeza con ${porcentaje(primero.value,conDato)} de los casos que traen el dato (${fmtData(primero.value)}).`];
  if(resto.length)frases.push(`Le ${resto.length>1?"siguen":"sigue"} ${listaHumana(resto.slice(0,2).map(item=>`${item.label} (${porcentaje(item.value,conDato)})`))}.`);
  const sin=total-conDato;
  frases.push(sin>0?`${fmtData(sin)} casos (${porcentaje(sin,total)}) no traen el dato y no entran en los porcentajes.`:"Todos los casos del periodo traen este dato.");
@@ -304,7 +306,7 @@ function renderComparaMunicipios(){
  const porTasa=municipios.filter(item=>item.tasa!==null).sort((a,b)=>b.tasa-a.tasa);
  const frases=[`${porCasos[0].nombre} es el que más casos suma ${anio?`en ${anio}${periodo===String(anio)?"":" (año parcial)"}`:`entre ${range.startYear} y ${range.endYear}`}: ${fmtData(porCasos[0].total)}.`];
  if(porTasa.length>1)frases.push(`Según su población, la tasa más alta es la de ${porTasa[0].nombre}: ${fmtTasa(porTasa[0].tasa)} casos al año por cada 100.000 habitantes, frente a ${listaHumana(porTasa.slice(1).map(item=>`${fmtTasa(item.tasa)} en ${item.nombre}`))}.`);
- frases.push(`La tasa del país es ${fmtTasa(tasaNacional(range))}.`,`El delito principal es ${listaHumana(municipios.map(item=>`${[...item.delitos].sort((a,b)=>b[1]-a[1])[0]?.[0]||"ninguno"} en ${item.nombre}`))}.`);
+ frases.push(`La tasa del país es ${fmtTasa(tasaNacional(range))}.`,(principales=>principales.length>1&&principales.every(nombre=>nombre&&nombre===principales[0])?`En ${principales.length===2?"ambos":"todos"} el delito principal es ${principales[0]}.`:`El delito principal es ${listaHumana(municipios.map((item,i)=>`${principales[i]||"ninguno"} en ${item.nombre}`))}.`)(municipios.map(item=>[...item.delitos].sort((a,b)=>b[1]-a[1])[0]?.[0])));
  const encabezado=municipios.map(item=>`<th scope="col">${htmlSeguro(item.nombre)}</th>`).join("");
  destino.innerHTML=`<div class="muni-graficas">
    <div><h4>Casos</h4>${graficaDatos(municipios,item=>item.total,item=>item.nombre,true)}</div>
