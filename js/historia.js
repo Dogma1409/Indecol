@@ -23,7 +23,7 @@ function historiaDelictiva(){
   if(!delito)return null;
   if(usaIncautaciones(delito)){
    const peso=fmtData(toneladas(INCAUTACIONES.grams));
-   return{titulo:"Incautado",valor:`${peso} toneladas`,corto:`${peso} toneladas`,texto:`${peso} toneladas incautadas`};
+   return{titulo:"Incautado",valor:`${peso} toneladas`,corto:`${peso} ton`,texto:`${peso} toneladas incautadas`};
   }
   const valor=fmtData(casos(delito));
   return{titulo:"Casos",valor,corto:valor,texto:`${valor} casos`};
@@ -121,7 +121,7 @@ function historiaDelictiva(){
  });
 
  // ---- diagrama: abanicos por origen y un bloque para los que siguen igual sin ramas ----
- const botonCategoria=(item,clase="",conParte=false)=>`<button type="button" class="${clase} hd-${item.tipo}" data-numero="${item.numero}" aria-expanded="false" aria-controls="hdDetalle" aria-label="${htmlSeguro(`${item.nombre}: ${etiqueta(item.tipo)}, surge de ${item.origen}${conParte&&parteCorta(item)?`, ${parteCorta(item)}${parteCorta(item).endsWith("%")?" de los casos":""}`:""}`)}">${conParte?`<span>${htmlSeguro(item.nombre)}</span><small class="hd-parte">${parteCorta(item)}</small>`:htmlSeguro(item.nombre)}</button>`;
+ const botonCategoria=(item,clase="",conParte=false)=>`<button type="button" class="${clase} hd-${item.tipo}" data-numero="${item.numero}" aria-expanded="false" aria-controls="hdDetalle" aria-label="${htmlSeguro(`${item.nombre}: ${etiqueta(item.tipo)}, surge de ${item.origen}${conParte&&parteCorta(item)?`, ${parteCorta(item)}${parteCorta(item).endsWith("%")?" de los casos":""}`:""}`)}">${conParte?`<span>${htmlSeguro(item.nombre)}</span><small class="hd-parte${parteCorta(item).endsWith("%")?"":" hd-ton"}">${parteCorta(item)}</small>`:htmlSeguro(item.nombre)}</button>`;
  const sinRamas=([,numeros,fuera])=>!fuera&&numeros.length===1&&categorias.get(numeros[0]).tipo==="mantiene";
  // las categorías de una fila tienen igual alto, así cada curva termina en el centro de la suya
  const fila=([origen,numeros,fuera])=>{

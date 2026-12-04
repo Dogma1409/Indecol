@@ -8,6 +8,7 @@ The originals are kept as the source; the page only downloads the copies.
 
 from __future__ import annotations
 
+import unicodedata
 from pathlib import Path
 
 from PIL import Image, ImageOps
@@ -22,7 +23,7 @@ TEAM = IMAGES / "fotos del grupo"
 TEAM_SIZE = 360  # cards are up to 190 px wide: sharp on 2x displays
 # height of the face centre in each photo (share of the height); the square crop keeps head and shoulders
 FACE_HEIGHT = {
-    "Carlos Suarez": 0.35, "Cesar Pedroza": 0.27, "David Leal": 0.33, "Eduardo Pasion": 0.38,
+    "Carlos Suarez": 0.35, "Daniel Ramirez": 0.40, "Luis Fontalvo": 0.33, "Neider Peñaranda": 0.31, "Cesar Pedroza": 0.27, "David Leal": 0.33, "Eduardo Pasion": 0.38,
     "Instructor Miguel Olivares": 0.49, "Jorge Barragan": 0.35, "Juan Cabarcas": 0.31,
     "Luis Buzon": 0.30, "Sebastian Bornacelli": 0.36,
 }
@@ -62,7 +63,7 @@ def main() -> None:
 
 def file_name(name: str) -> str:
     """«Instructor Miguel Olivares» -> «miguel-olivares»: the same rule the page uses."""
-    name = name.lower().replace("instructor ", "")
+    name = unicodedata.normalize("NFD", name).encode("ascii", "ignore").decode().lower().replace("instructor ", "")
     return "-".join(name.split())
 
 

@@ -1273,32 +1273,76 @@ function fichaMapa({total,nationalTotal,tasaZona,topCrime,yearlyFiltered,municip
  ficha.innerHTML=datos.map(([rotulo,valor])=>`<div><dt>${rotulo}</dt><dd>${htmlSeguro(valor)}</dd></div>`).join("");
 }
 // cuánto pesan los municipios principales frente al resto; con un solo municipio, su peso en el departamento
+// grupos de la barra de concentración: al tocar un tramo se listan sus municipios
+let concentraGrupos=[];
 function concentracionMunicipios(municipios,municipio,range){
+ concentraGrupos=[];
  if(!municipios.length)return"";
  const suma=lista=>lista.reduce((total,item)=>total+item.records,0);
  const total=suma(municipios);
- const barra=partes=>`<div class="zone-concentra-barra" role="img" aria-label="${htmlSeguro(partes.map(parte=>`${parte.nombre}: ${porcentaje(parte.valor,parte.de)}`).join(". "))}">${partes.filter(parte=>parte.valor).map((parte,i)=>
-  `<i class="t${i}" style="flex-grow:${parte.valor}" title="${htmlSeguro(`${parte.nombre}: ${fmtData(parte.valor)} casos · ${porcentaje(parte.valor,parte.de)}`)}"></i>`).join("")}</div>
-  <ul class="zone-concentra-leyenda">${partes.map((parte,i)=>`<li><i class="t${i}"></i>${htmlSeguro(parte.nombre)}<b>${porcentaje(parte.valor,parte.de)}</b></li>`).join("")}</ul>`;
+ const barra=partes=>{
+  concentraGrupos=partes;
+  const visibles=partes.map((parte,i)=>({...parte,i})).filter(parte=>parte.valor);
+  return`<div class="zone-concentra-barra">${visibles.map(parte=>
+   `<button type="button" class="t${parte.i}" data-grupo="${parte.i}" tabindex="-1" aria-hidden="true" style="flex-grow:${parte.valor}" title="${htmlSeguro(`${parte.nombre}: ${fmtData(parte.valor)} casos · ${porcentaje(parte.valor,parte.de)}. Toca para ver cuáles son`)}"></button>`).join("")}</div>
+  <ul class="zone-concentra-leyenda">${partes.map((parte,i)=>`<li><button type="button" data-grupo="${i}" aria-expanded="false" aria-controls="zoneConcentraDetalle"${parte.valor?"":" disabled"}><i class="t${i}"></i><span>${htmlSeguro(parte.nombre)}</span><b>${porcentaje(parte.valor,parte.de)}</b></button></li>`).join("")}</ul>
+  <div class="zone-concentra-detalle" id="zoneConcentraDetalle" hidden></div>`;
+ };
  if(municipio){
   // el municipio frente al resto de su departamento, en los mismos años
-  const delDepartamento=[...zonaMunicipios.values()].filter(item=>item.department===municipio.department)
-   .reduce((suma,item)=>suma+sumarAniosEnRango(item.annualRecords,range),0);
+  const vecinos=[...zonaMunicipios.values()].filter(item=>item.department===municipio.department)
+   .map(item=>({label:item.name,records:sumarAniosEnRango(item.annualRecords,range)}))
+   .filter(item=>item.records>0).sort((a,b)=>b.records-a.records||a.label.localeCompare(b.label,"es"));
+  const delDepartamento=suma(vecinos);
   const propio=municipios[0].records;
-  const partes=[{nombre:municipio.name,valor:propio,de:delDepartamento},{nombre:`Resto de ${municipio.department}`,valor:delDepartamento-propio,de:delDepartamento}];
+  const resto=vecinos.filter(item=>item.label!==municipio.name);
+  const puesto=vecinos.findIndex(item=>item.label===municipio.name)+1;
+  const partes=[{nombre:municipio.name,valor:propio,de:delDepartamento,lista:[{label:municipio.name,records:propio,puesto}]},
+   {nombre:`Resto de ${municipio.department}`,valor:delDepartamento-propio,de:delDepartamento,lista:resto.map(item=>({...item,puesto:vecinos.indexOf(item)+1}))}];
   return`<div class="zone-concentra"><h5>¿Cuánto pesa en su departamento?</h5>${barra(partes)}
-   <p>${htmlSeguro(municipio.name)} reúne el ${porcentaje(propio,delDepartamento)} de los casos de ${htmlSeguro(municipio.department)} en el mismo periodo.</p></div>`;
+   <p>${htmlSeguro(municipio.name)} reúne el ${porcentaje(propio,delDepartamento)} de los casos de ${htmlSeguro(municipio.department)} en el mismo periodo${puesto?` y ocupa el puesto ${puesto} de ${fmtData(vecinos.length)} municipios con casos`:""}. Toca un color para ver los municipios.</p></div>`;
  }
- const primero=municipios[0],siguientes=municipios.slice(1,10),resto=municipios.slice(10);
- const partes=[{nombre:`1.º ${primero.label}`,valor:primero.records,de:total}];
- if(siguientes.length)partes.push({nombre:siguientes.length===1?"2.º":`Del 2.º al ${siguientes.length+1}.º`,valor:suma(siguientes),de:total});
- if(resto.length)partes.push({nombre:`Los otros ${fmtData(resto.length)} ${resto.length===1?"municipio":"municipios"}`,valor:suma(resto),de:total});
+ const conPuesto=municipios.map((item,k)=>({...item,puesto:k+1}));
+ const primero=conPuesto.slice(0,1),siguientes=conPuesto.slice(1,10),resto=conPuesto.slice(10);
+ const partes=[{nombre:`1.º ${primero[0].label}`,valor:suma(primero),de:total,lista:primero}];
+ if(siguientes.length)partes.push({nombre:siguientes.length===1?"2.º":`Del 2.º al ${siguientes.length+1}.º`,valor:suma(siguientes),de:total,lista:siguientes});
+ if(resto.length)partes.push({nombre:`Los otros ${fmtData(resto.length)} ${resto.length===1?"municipio":"municipios"}`,valor:suma(resto),de:total,lista:resto});
  const diez=municipios.slice(0,10);
  const texto=resto.length
-  ?`Los ${diez.length} municipios de la lista reúnen el ${porcentaje(suma(diez),total)} de los casos; los otros ${fmtData(resto.length)} con casos suman el ${porcentaje(suma(resto),total)}.`
-  :`${municipios.length===1?"Solo un municipio tiene":`Los ${municipios.length} municipios con casos están en la lista;`} el primero reúne el ${porcentaje(primero.records,total)}.`;
+  ?`Los ${diez.length} municipios de la lista reúnen el ${porcentaje(suma(diez),total)} de los casos; los otros ${fmtData(resto.length)} con casos suman el ${porcentaje(suma(resto),total)}. Toca un color para ver cuáles son.`
+  :`${municipios.length===1?"Solo un municipio tiene":`Los ${municipios.length} municipios con casos están en la lista;`} el primero reúne el ${porcentaje(primero[0].records,total)}. Toca un color para ver cuáles son.`;
  return`<div class="zone-concentra"><h5>¿Qué tanto se concentran los casos?</h5>${barra(partes)}<p>${htmlSeguro(texto)}</p></div>`;
 }
+// abre o cierra la lista de municipios de un tramo; la lista se arma solo al abrirla
+function abrirConcentra(caja,indice){
+ const detalle=caja.querySelector(".zone-concentra-detalle"),grupo=concentraGrupos[indice];
+ const botones=[...caja.querySelectorAll(".zone-concentra-leyenda button")];
+ const abierto=!detalle.hidden&&detalle.dataset.grupo===String(indice);
+ botones.forEach(boton=>boton.setAttribute("aria-expanded",String(!abierto&&boton.dataset.grupo===String(indice))));
+ caja.querySelectorAll(".zone-concentra-barra button").forEach(boton=>boton.classList.toggle("apagado",!abierto&&boton.dataset.grupo!==String(indice)));
+ if(abierto||!grupo){detalle.hidden=true;detalle.innerHTML="";delete detalle.dataset.grupo;return}
+ const n=grupo.lista.length;
+ detalle.dataset.grupo=String(indice);
+ detalle.innerHTML=`<div class="zone-concentra-cab"><b><i class="t${indice}"></i>${htmlSeguro(grupo.nombre)}</b><small>${fmtData(n)} ${n===1?"municipio":"municipios"} · ${fmtData(grupo.valor)} casos · ${porcentaje(grupo.valor,grupo.de)}</small>
+  <button type="button" class="zone-concentra-cerrar" aria-label="Cerrar la lista">×</button></div>
+  <ol class="${n>12?"larga":""}">${grupo.lista.map(item=>`<li><span>${fmtData(item.puesto)}.</span><em>${htmlSeguro(item.label)}</em><b>${fmtData(item.records)}</b><small>${porcentaje(item.records,grupo.de)}</small></li>`).join("")}</ol>`;
+ detalle.hidden=false;
+}
+document.getElementById("zoneResult")?.addEventListener("click",event=>{
+ const caja=event.target.closest(".zone-concentra");
+ if(!caja)return;
+ if(event.target.closest(".zone-concentra-cerrar")){
+  const abierto=caja.querySelector(".zone-concentra-detalle").dataset.grupo;
+  abrirConcentra(caja,Number(abierto));caja.querySelector(`.zone-concentra-leyenda button[data-grupo="${abierto}"]`)?.focus();return;
+ }
+ const boton=event.target.closest("[data-grupo]");
+ if(boton)abrirConcentra(caja,Number(boton.dataset.grupo));
+});
+document.getElementById("zoneResult")?.addEventListener("keydown",event=>{
+ if(event.key!=="Escape")return;
+ const caja=event.target.closest(".zone-concentra"),detalle=caja?.querySelector(".zone-concentra-detalle");
+ if(detalle&&!detalle.hidden)caja.querySelector(".zone-concentra-cerrar").click();
+});
 function listaCorta(delitos){
  const grafico=graficaDatos(delitos,item=>item.records,item=>item.name,true);
  if(delitos.length<=10)return grafico;
@@ -2083,19 +2127,36 @@ const instructores=[
  {id:"instructor",nombre:"Instructor Miguel Olivares",tono:"#a77d68",desc:"Instructor del proyecto."}
 ];
 // fotografías recibidas (copias web de scripts/optimizar_imagenes.py); quien aún no la envía conserva su retrato ilustrado
-const FOTOS_EQUIPO=new Set(["carlos-suarez","cesar-pedroza","david-leal","eduardo-pasion","jorge-barragan","juan-cabarcas","luis-buzon","miguel-olivares","sebastian-bornacelli"]);
+const FOTOS_EQUIPO=new Set(["carlos-suarez","cesar-pedroza","daniel-ramirez","david-leal","eduardo-pasion","jorge-barragan","juan-cabarcas","luis-buzon","luis-fontalvo","miguel-olivares","neider-penaranda","sebastian-bornacelli"]);
 const archivoFoto=nombre=>sinTildes(nombre).toLowerCase().replace(/^instructor /,"").split(/\s+/).join("-");
-const tarjetaEquipo=e=>{
- const foto=FOTOS_EQUIPO.has(archivoFoto(e.nombre))?`assets/images/web/equipo/${archivoFoto(e.nombre)}.webp`:"";
- const cabecera=`${e.numero?`<span class="team-index" aria-label="Número ${Number(e.numero)}">${e.numero}</span>`:'<span class="team-index" aria-hidden="true">I</span>'}
- <h3>${htmlSeguro(e.nombre)}</h3><p class="d">${htmlSeguro(e.desc)}</p>`;
- if(foto)return`<article class="eqb ${e.id} con-foto" role="listitem" tabindex="0" aria-label="${htmlSeguro(e.nombre)}. ${htmlSeguro(e.desc)}.">
- <figure class="team-portrait team-foto"><img src="${foto}" alt="Fotografía de ${htmlSeguro(e.nombre.replace(/^Instructor /,""))}" width="360" height="360" loading="lazy" decoding="async"></figure>
- ${cabecera}
-</article>`;
+// contacto de cada integrante: {tel:"300 000 0000",correo:"nombre@correo.com"}; quien no aparece muestra «Pendiente»
+const CONTACTOS_EQUIPO={
+ "David Guzman":{tel:"350 881 2279",correo:"davord@outlook.es"},
+ "David Leal":{tel:"300 243 9364",correo:"davidunisimon94@gmail.com"},
+ "Silvana Fernandez":{tel:"315 060 9676",correo:"silvana.patricia51006@gmail.com"},
+ "Jariuna Causado":{tel:"301 143 3498",correo:"sjariuna@gmail.com"},
+ "Kevin Rodriguez":{tel:"304 245 2487",correo:"karc2787@gmail.com"},
+ "Juan Cabarcas":{tel:"300 991 9699",correo:"juancabarcasarmiento02@gmail.com"},
+ "Daniel Ramirez":{tel:"300 321 8315",correo:"danielandresramirezramos04@gmail.com"},
+ "Jaider Romero":{tel:"324 119 3690",correo:"jaider.romeroc238@gmail.com"},
+ "Francisco Ayala":{tel:"324 834 1362",correo:"ayalaagamezf@gmail.com"},
+ "Reinaldo Suarez":{tel:"300 601 5444",correo:"reynaldosuarez031@gmail.com"},
+ "Luis Buzon":{tel:"301 791 4716",correo:"luisbuzonavendano@gmail.com"},
+ "Luis Fontalvo":{tel:"300 975 8319",correo:"luisfontalvo2703@gmail.com"},
+ "Sebastian Bornacelli":{tel:"318 381 7775",correo:"bornacellisebastian120@outlook.com"},
+ "Juan Sandoval":{tel:"301 209 2322",correo:"davidcaballero3322@gmail.com"},
+ "Cesar Pedroza":{tel:"300 235 4737",correo:"cesarpedroza778@gmail.com"},
+ "Eduardo Pasion":{tel:"304 680 4687",correo:"eduardopasion20@gmail.com"},
+ "Jorge Barragan":{tel:"301 824 9357",correo:"jorgesantiagobg28@gmail.com"}
+};
+const enlaceContacto=(tipo,valor)=>{
+ if(!valor)return'<span class="eqb-pendiente">Pendiente</span>';
+ const href=tipo==="tel"?`tel:${String(valor).replace(/[^\d+]/g,"")}`:`mailto:${valor}`;
+ return`<a href="${htmlSeguro(href)}" tabindex="-1">${htmlSeguro(valor).replace("@","<wbr>@")}</a>`;
+};
+const retratoIlustrado=e=>{
  const retrato=RETRATOS[e.peinado||"corto"];
- return`<article class="eqb ${e.id}" role="listitem" tabindex="0" aria-label="${htmlSeguro(e.nombre)}. ${htmlSeguro(e.desc)}. Retrato ilustrado provisional.">
- <figure class="team-portrait" style="--portrait-tone:${e.tono}">
+ return`<figure class="team-portrait" style="--portrait-tone:${e.tono}">
   <svg viewBox="0 0 160 160" role="img" aria-label="Avatar ilustrado de ${htmlSeguro(e.nombre)}">
    <rect width="160" height="160" rx="28" fill="#e9dccb"/>
    ${retrato.detras}
@@ -2108,10 +2169,25 @@ const tarjetaEquipo=e=>{
    <path class="team-mouth-neutral" d="M68 97h24"/>
    <path class="team-mouth-smile" d="M67 93q13 17 26 0"/>
   </svg>
-  <figcaption class="team-portrait-hint">Pasa el cursor o enfoca para animar</figcaption>
- </figure>
- ${e.numero?`<span class="team-index" aria-label="Número ${Number(e.numero)}">${e.numero}</span>`:'<span class="team-index" aria-hidden="true">I</span>'}
- <h3>${htmlSeguro(e.nombre)}</h3><p class="d">${htmlSeguro(e.desc)}</p>
+ </figure>`;
+};
+// la tarjeta se voltea al hacer clic (o Enter/Espacio) y muestra el teléfono y el correo
+const tarjetaEquipo=e=>{
+ const archivo=archivoFoto(e.nombre),foto=FOTOS_EQUIPO.has(archivo);
+ const contacto=CONTACTOS_EQUIPO[e.nombre]||{};
+ const nombre=htmlSeguro(e.nombre);
+ const indice=e.numero?`<span class="team-index" aria-label="Número ${Number(e.numero)}">${e.numero}</span>`:'<span class="team-index" aria-hidden="true">I</span>';
+ const imagen=foto?`<figure class="team-portrait team-foto"><img src="assets/images/web/equipo/${archivo}.webp" alt="Fotografía de ${htmlSeguro(e.nombre.replace(/^Instructor /,""))}" width="360" height="360" loading="lazy" decoding="async"></figure>`:retratoIlustrado(e);
+ return`<article class="eqb ${e.id}${foto?" con-foto":""}" role="listitem" tabindex="0" aria-label="${nombre}. ${htmlSeguro(e.desc)}.${foto?"":" Retrato ilustrado provisional."} Pulsa para ver su contacto.">
+ <div class="eqb-frente">${imagen}${indice}<h3>${nombre}</h3><p class="d">${htmlSeguro(e.desc)}</p></div>
+ <div class="eqb-dorso" aria-hidden="true">
+  <h3>${nombre}</h3><p class="d">${htmlSeguro(e.desc)}</p>
+  <dl class="eqb-contacto">
+   <div><dt>Teléfono</dt><dd>${enlaceContacto("tel",contacto.tel)}</dd></div>
+   <div><dt>Correo</dt><dd>${enlaceContacto("correo",contacto.correo)}</dd></div>
+  </dl>
+  <span class="eqb-volver" aria-hidden="true">↺ Volver</span>
+ </div>
 </article>`;
 };
 const grupoEquipo=(id,titulo,items,clase="")=>`<section class="team-group" aria-labelledby="${id}">
@@ -2132,6 +2208,20 @@ teamList.addEventListener("pointerover",event=>{
 teamList.addEventListener("pointerout",event=>{
  const card=event.target.closest(".eqb");
  if(card&&!card.contains(event.relatedTarget))card.classList.remove("is-active");
+});
+const voltearTarjeta=card=>{
+ const volteada=card.classList.toggle("volteada");
+ card.querySelector(".eqb-frente").setAttribute("aria-hidden",String(volteada));
+ const dorso=card.querySelector(".eqb-dorso");dorso.setAttribute("aria-hidden",String(!volteada));
+ dorso.querySelectorAll("a").forEach(a=>a.tabIndex=volteada?0:-1);
+};
+teamList.addEventListener("click",event=>{
+ const card=event.target.closest(".eqb");
+ if(card&&!event.target.closest("a"))voltearTarjeta(card);
+});
+teamList.addEventListener("keydown",event=>{
+ if(!event.target.matches(".eqb")||!["Enter"," "].includes(event.key))return;
+ event.preventDefault();voltearTarjeta(event.target);
 });
 teamList.addEventListener("focusin",event=>{
  const card=event.target.closest(".eqb");
