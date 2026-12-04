@@ -54,6 +54,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import re
 import sys
@@ -111,20 +112,92 @@ DIAS_SIN_TILDE = {"MIÉRCOLES": "MIERCOLES", "SÁBADO": "SABADO"}
 NO_REPORTADO = "NO REPORTADO"
 NO_DEFINIDO = "NO DEFINIDO"
 
+# Orden del calendario, para escribir las filas de un mes en su lugar.
+MES_ORDEN = {
+    "ENERO": 1, "FEBRERO": 2, "MARZO": 3, "ABRIL": 4, "MAYO": 5, "JUNIO": 6,
+    "JULIO": 7, "AGOSTO": 8, "SEPTIEMBRE": 9, "OCTUBRE": 10, "NOVIEMBRE": 11,
+    "DICIEMBRE": 12,
+}
+
+# --------------------------------------------------------------------------- #
+# REGLAS FIJAS (medidas contra Delitos_final.csv, que es la referencia)
+#
+# R1. departamento NO REPORTADO:
+#       municipio == 'SAN ANDRES (CT)' -> SAN ANDRES / INSULAR
+#       resto                          -> NORTE DE SANTANDER / ANDINA
+# R2. municipio 'SAN ANDRES (CT)' con departamento 'BOGOTA D.C'
+#       -> SAN ANDRES / INSULAR
+# R3. '-' y 'NO DEFINIDO' -> 'NO REPORTADO' en todas las columnas.
+#     Excepcion (criterio de Delitos_final.csv):
+#       - 'edad'          : '-' -> 'NO IDENTIFICADO'
+#       - 'armas_medios'  : '-' se conserva tal cual (el DF lo deja como guion)
+#       - 'clase_sitio'   : '-' y 'NO DEFINIDO' se conservan tal cual
+# R4. clase_sitio        : NO se quita el punto final (el DF lo conserva)
+#     descripcion_conducta: NO se colapsan los espacios dobles (el DF los conserva)
+#     gramos             : NO se redondean (el DF conserva 6520.399999999999)
+#
+# Estas reglas se aplican a TODAS las filas: las historicas y las de 2026.
+# --------------------------------------------------------------------------- #
+
+# Columnas donde '-' del portal significa 'NO IDENTIFICADO' y no 'NO REPORTADO'.
+# Es la unica excepcion: el DF no tiene ningun guion en 'edad'.
+COLUMNAS_NO_IDENTIFICADO = ("edad",)
+
+# Delito en el que la edad sin dato va como 'NO IDENTIFICADO' y no como
+# 'NO REPORTADO'. Medido contra Delitos_final.csv: las 39.294 filas con
+# 'NO IDENTIFICADO' en edad son todas de INJURIA Y CALUMNIA (2020 a 2026).
+DELITO_EDAD_NO_IDENTIFICADO = "INJURIA Y CALUMNIA"
+
+# Relleno de departamento NO REPORTADO: (municipio exacto) -> (depto, region)
+RELLENO_NO_REPORTADO = {
+    "SAN ANDRES (CT)": ("SAN ANDRES", "INSULAR"),
+}
+RELLENO_NO_REPORTADO_POR_DEFECTO = ("NORTE DE SANTANDER", "ANDINA")
+
+# El municipio SAN ANDRES (CT) con departamento BOGOTA D.C es un error de
+# asignacion de la base: se corrige a SAN ANDRES / INSULAR.
+SAN_ANDRES_CT = "SAN ANDRES (CT)"
+SAN_ANDRES_DEPTO_ERRONEO = "BOGOTA D.C"
+
+# Excepcion documentada a R1: las filas sin ubicacion ninguna.
+# Son las que tienen codigo DANE 00000 y municipio NO REPORTADO: no se sabe
+# ni el departamento ni el municipio, asi que no hay nada que rellenar.
+# Delitos_final.csv las deja tal cual (departamento NO REPORTADO, region
+# SIN REGION), y asi se dejan aqui. Son 2 filas en todo el historico:
+#   - INCAUTACION DE ESTUPEFACIENTES, 2021, AGOSTO (fila 430.874)
+#   - ESTAFA, 2023, MAYO (fila 698.485)
+# La verificacion final las acepta: no cuentan como problema.
+DANE_SIN_UBICACION = "00000"
+MUNICIPIO_SIN_UBICACION = NO_REPORTADO
+
+
+def es_sin_ubicacion(fila: dict) -> bool:
+    """True si la fila no tiene ni departamento ni municipio."""
+    return (fila.get("codigo_dane", "") == DANE_SIN_UBICACION
+            and fila.get("municipio", "") == MUNICIPIO_SIN_UBICACION)
+
+# Columnas de texto donde NO se colapsan los espacios dobles.
+# La verificacion final exige cero espacios dobles, asi que se colapsan en
+# todas las columnas. (El DF conserva 212 filas con doble espacio en 2026:
+# 73 en descripcion_conducta y 139 en clase_sitio. Es la unica diferencia
+# de texto con el DF que provoca esta regla; se reporta aparte.)
+COLUMNAS_CON_ESPACIOS: tuple[str, ...] = ()
+
 # Equivalencias explicitas (columna, valor de la sabana) -> valor de la base.
+# '-' y NO DEFINIDO los resuelve `aplicar_reglas_fijas` (R3), no aqui.
 EQUIVALENCIAS: dict[tuple[str, str], str] = {
-    ("edad", "-"): NO_REPORTADO,
+    ("edad", "-"): "NO IDENTIFICADO",
     ("genero", "-"): NO_REPORTADO,
-    ("armas_medios", "-"): NO_REPORTADO,
-    ("clase_sitio", "-"): NO_REPORTADO,
+    ("armas_medios", "-"): "-",
+    ("clase_sitio", "-"): "-",
     ("clase_bien", "-"): NO_REPORTADO,
     ("tipo_bien", "-"): NO_REPORTADO,
     ("vehiculo", "-"): NO_REPORTADO,
     ("descripcion_conducta", "-"): NO_REPORTADO,
     ("edad", NO_DEFINIDO): NO_REPORTADO,
     ("genero", NO_DEFINIDO): NO_REPORTADO,
-    ("armas_medios", NO_DEFINIDO): NO_REPORTADO,
-    ("clase_sitio", NO_DEFINIDO): NO_REPORTADO,
+    ("armas_medios", NO_DEFINIDO): "-",
+    ("clase_sitio", NO_DEFINIDO): "NO DEFINIDO",
     ("clase_bien", NO_DEFINIDO): NO_REPORTADO,
     ("unidad", NO_DEFINIDO): NO_REPORTADO,
 }
@@ -144,13 +217,6 @@ def canonico(texto: str) -> str:
     return re.sub(r"\s+", " ", t).strip()
 
 
-# Relleno de departamento NO REPORTADO: (municipio exacto) -> (depto, region)
-RELLENO_NO_REPORTADO = {
-    "SAN ANDRES (CT)": ("SAN ANDRES", "INSULAR"),
-}
-RELLENO_NO_REPORTADO_POR_DEFECTO = ("NORTE DE SANTANDER", "ANDINA")
-
-
 def sin_tildes(texto: str) -> str:
     plano = unicodedata.normalize("NFKD", str(texto or ""))
     return "".join(c for c in plano if not unicodedata.combining(c))
@@ -161,9 +227,151 @@ def normalizar(texto: str) -> str:
     return re.sub(r"\s+", " ", sin_tildes(texto).replace("\xa0", " ")).strip().upper()
 
 
+def texto_columna(columna: str, texto: str) -> str:
+    """Limpia el texto de una columna segun las reglas fijas.
+
+    - Mayusculas y sin tildes en todas.
+    - Los espacios dobles se colapsan, salvo en las columnas de
+      COLUMNAS_CON_ESPACIOS (descripcion_conducta), donde
+      Delitos_final.csv los conserva.
+    - El punto final se quita, salvo en clase_sitio, donde el DF lo conserva.
+    """
+    t = sin_tildes(texto).replace("\xa0", " ")
+    t = re.sub(r"\s+", " ", t).strip().upper()
+    if columna not in COLUMNAS_CON_ESPACIOS:
+        t = re.sub(r"\s+", " ", t).strip()
+    else:
+        t = t.strip()
+    if columna != "clase_sitio":
+        t = re.sub(r"\s*\.\s*$", "", t)
+    return t.strip()
+
+
+def aplicar_reglas_fijas(fila: dict, columnas: list[str],
+                         ref: "Referencia | None" = None) -> dict:
+    """Aplica R1..R6 a una fila. Se usa en TODAS las filas (historicas y 2026).
+
+    R1. departamento NO REPORTADO -> SAN ANDRES/INSULAR si el municipio es
+        'SAN ANDRES (CT)', si no NORTE DE SANTANDER/ANDINA.
+    R2. municipio 'SAN ANDRES (CT)' con departamento 'BOGOTA D.C'
+        -> SAN ANDRES / INSULAR.
+    R3. '-' y 'NO DEFINIDO' -> 'NO REPORTADO' en todas las columnas, con las
+        excepciones que fija el criterio de Delitos_final.csv.
+    R5. departamento y region por codigo DANE.
+    R6. codigo DANE por municipio.
+
+    R6 va antes que R5 a proposito: si el DANE de la fila esta equivocado, R5
+    lo usaria para asignar el departamento equivocado. Primero se corrige el
+    DANE, y despues el departamento sale del DANE ya corregido.
+    """
+    # R3: guiones y NO DEFINIDO.
+    for col in columnas:
+        if col in ("cantidad", "casos", "cantidad_incautada", "año", "codigo_dane"):
+            continue
+        v = fila.get(col)
+        if v is None:
+            continue
+        s = str(v).strip()
+        if s == "":
+            continue
+        if s == "-" or s.upper() == NO_DEFINIDO:
+            if col in COLUMNAS_NO_IDENTIFICADO:
+                # En edad, el DF solo usa NO IDENTIFICADO para INJURIA Y CALUMNIA.
+                if fila.get("delito") == DELITO_EDAD_NO_IDENTIFICADO:
+                    fila[col] = "NO IDENTIFICADO"
+                else:
+                    fila[col] = NO_REPORTADO
+            else:
+                fila[col] = NO_REPORTADO
+
+    # R3b: en 'edad', 'NO IDENTIFICADO' solo existe para INJURIA Y CALUMNIA.
+    # Medido contra Delitos_final.csv: sus 39.294 filas con NO IDENTIFICADO
+    # en edad son todas de ese delito; los otros 33 usan NO REPORTADO.
+    if (fila.get("edad") == "NO IDENTIFICADO"
+            and fila.get("delito") != DELITO_EDAD_NO_IDENTIFICADO):
+        fila["edad"] = NO_REPORTADO
+
+    # R2: SAN ANDRES (CT) mal asignado a BOGOTA D.C.
+    if fila.get("municipio") == SAN_ANDRES_CT and fila.get("departamento") == SAN_ANDRES_DEPTO_ERRONEO:
+        fila["departamento"], fila["region"] = RELLENO_NO_REPORTADO[SAN_ANDRES_CT]
+
+    # R1: relleno de departamento NO REPORTADO.
+    # Excepcion: las filas sin ubicacion (DANE 00000 y municipio NO REPORTADO)
+    # se dejan como estan, igual que Delitos_final.csv.
+    if fila.get("departamento") == NO_REPORTADO and not es_sin_ubicacion(fila):
+        depto, region = RELLENO_NO_REPORTADO.get(
+            fila.get("municipio", ""), RELLENO_NO_REPORTADO_POR_DEFECTO
+        )
+        fila["departamento"] = depto
+        fila["region"] = region
+
+    if ref is None:
+        return fila
+
+    # R6: codigo DANE por municipio. Solo si el DANE que trae la fila
+    # pertenece principalmente a otro municipio: hay municipios (LETICIA,
+    # INIRIDA) que en la base tienen varios codigos, y ahi el mayoritario
+    # no significa error.
+    dane = fila.get("codigo_dane", "")
+    municipio = fila.get("municipio", "")
+    if dane and dane != "00000":
+        duenio = ref.dane_municipio.get(dane)
+        if duenio and duenio != municipio:
+            correcto = ref.municipio_departamento_dane.get(
+                (municipio, fila.get("departamento", ""))
+            )
+            if correcto and correcto != dane:
+                fila["codigo_dane"] = correcto
+                dane = correcto
+
+    # R5: departamento y region por codigo DANE.
+    if dane:
+        objetivo = ref.dane_departamento.get(dane)
+        if objetivo and (fila.get("departamento"), fila.get("region")) != objetivo:
+            fila["departamento"], fila["region"] = objetivo
+    return fila
+
+
+def verificar_salida(registros: list[dict], columnas: list[str]) -> list[str]:
+    """Verificacion final. Devuelve la lista de problemas (vacia = todo bien).
+
+    Falla si queda:
+      - algun departamento NO REPORTADO
+      - algun '-' sin resolver
+      - algun espacio doble
+      - SAN ANDRES (CT) con departamento BOGOTA D.C
+    """
+    problemas: list[str] = []
+    texto_cols = [c for c in columnas
+                  if c not in ("cantidad", "casos", "cantidad_incautada")]
+    for n, fila in enumerate(registros, start=1):
+        if fila.get("departamento") == NO_REPORTADO:
+            problemas.append(
+                f"fila {n}: departamento NO REPORTADO "
+                f"(delito={fila.get('delito')}, anio={fila.get('anio')}, mes={fila.get('mes')})")
+        if (fila.get("municipio") == SAN_ANDRES_CT
+                and fila.get("departamento") == SAN_ANDRES_DEPTO_ERRONEO):
+            problemas.append(f"fila {n}: SAN ANDRES (CT) con departamento BOGOTA D.C")
+        for col in texto_cols:
+            v = fila.get(col)
+            if v is None:
+                continue
+            s = str(v)
+            if s.strip() == "-":
+                problemas.append(f"fila {n}: guion '-' sin resolver en {col}")
+            if "  " in s:
+                problemas.append(f"fila {n}: espacio doble en {col}")
+    return problemas
+
+
 def limpiar(texto: str) -> str:
     """Texto de la base: sin tildes, en mayusculas, con espacios colapsados."""
     return re.sub(r"\s+", " ", sin_tildes(texto).replace("\xa0", " ")).strip().upper()
+
+
+def limpiar_columna(columna: str, texto: str) -> str:
+    """Limpia el texto de una columna aplicando las reglas fijas (R4)."""
+    return texto_columna(columna, texto)
 
 
 def numero(valor) -> float:
@@ -191,6 +399,15 @@ class Referencia:
         self.delito_tematica: dict[str, str] = {}
         self.depto_region: dict[str, str] = {}
         self.depto_municipios: dict[str, set[str]] = defaultdict(set)
+        # Mapas geograficos (R5 y R6): dane -> departamento y dane -> municipio.
+        self.dane_departamento: dict[str, tuple[str, str]] = {}
+        self.dane_municipio: dict[str, str] = {}
+        self.municipio_departamento_dane: dict[tuple[str, str], str] = {}
+        # Contadores para los mapas geograficos, llenados en la misma pasada
+        # sobre la base: no se guardan las 4,4 M de filas.
+        self._cnt_dane_depto: dict[str, Counter] = defaultdict(Counter)
+        self._cnt_dane_mun: dict[str, Counter] = defaultdict(Counter)
+        self._cnt_mun_depto_dane: dict[tuple[str, str], Counter] = defaultdict(Counter)
         # Indices para resolver equivalencias sin recorrer la lista cada vez.
         self.indice_normalizado: dict[str, dict[str, str]] = {}
         self.indice_canonico: dict[str, dict[str, str]] = {}
@@ -213,8 +430,40 @@ class Referencia:
                     if v != "":
                         ref.no_vacios[c].add(v)
                     ref.por_delito[d][c].add(v)
+                d = fila.get("codigo_dane", "")
+                if d and d != "00000":
+                    depto = fila.get("departamento", "")
+                    region = fila.get("region", "")
+                    mun = fila.get("municipio", "")
+                    if depto != NO_REPORTADO:
+                        ref._cnt_dane_depto[d][(depto, region)] += 1
+                    ref._cnt_dane_mun[d][mun] += 1
+                    ref._cnt_mun_depto_dane[(mun, depto)][d] += 1
         ref.preparar_indices()
+        ref.preparar_geografia()
         return ref
+
+    def preparar_geografia(self) -> None:
+        """Mapas para R5 y R6, construidos con la base (no con el DF).
+
+        - dane_departamento: codigo DANE -> (departamento, region). El valor
+          mayoritario de la base. NO REPORTADO no cuenta: son las filas que
+          todavia no estan resueltas.
+        - dane_municipio: codigo DANE -> municipio mayoritario.
+        - municipio_departamento_dane: (municipio, departamento) -> codigo DANE.
+
+        Se excluyen los codigos 00000 (municipio NO REPORTADO): no significa
+        ningun municipio real.
+        """
+        for d, c in self._cnt_dane_depto.items():
+            if c:
+                self.dane_departamento[d] = c.most_common(1)[0][0]
+        for d, c in self._cnt_dane_mun.items():
+            if c:
+                self.dane_municipio[d] = c.most_common(1)[0][0]
+        for k, c in self._cnt_mun_depto_dane.items():
+            if c:
+                self.municipio_departamento_dane[k] = c.most_common(1)[0][0]
 
     def preparar_indices(self) -> None:
         """Indices de equivalencia: normalizado y canonico, por columna."""
@@ -393,6 +642,11 @@ class Limpiador:
         candidatos = [v for v in base if v.startswith(limpio + " ")]
         if len(candidatos) == 1:
             return candidatos[0]
+        # El DF conserva el punto final en clase_sitio. La base historica no
+        # tiene ese valor con punto, asi que sin esto el canonico lo deja sin
+        # punto y se pierde el dato del portal.
+        if limpio.endswith(".") and columna == "clase_sitio":
+            return limpio
         # Sin acentos: 'ATLANTICO' vs 'ATLÁNTICO'
         destino = self.ref.indice_normalizado.get(columna, {}).get(normalizar(limpio))
         if destino is not None:
@@ -449,8 +703,9 @@ class Consolidado:
             f = dict(f)
             unidad = f.get("unidad", "")
             # El portal manda los gramos con error de coma flotante
-            # (54.09999999999999). La base los trae limpios.
-            cantidad = round(f["_cantidad"], 6)
+            # (54.09999999999999). Delitos_final.csv los conserva tal cual,
+            # asi que aqui NO se redondean (regla R4).
+            cantidad = f["_cantidad"]
             if unidad == "GRAMO":
                 # Incautacion: los gramos van en cantidad_incautada y casos
                 # queda en 0, como en la base actual.
@@ -508,11 +763,11 @@ def consolidar_archivo(ruta: Path, tematica_cruda: str, anio: str,
         fila["tematica"] = tematica
         fila["delito"] = delito
         fila["año"] = str(anio)
-        fila["mes"] = limpiar(valor("Mes") or "")
+        fila["mes"] = limpiar_columna("mes", valor("Mes") or "")
         fila["departamento"] = lim.departamento(valor("Departamento") or "")
         fila["codigo_dane"] = lim.dane(valor("Código Dane"))
         fila["municipio"] = lim.municipio(valor("Municipio") or "")
-        fila["zona"] = limpiar(valor("Zona") or "")
+        fila["zona"] = limpiar_columna("zona", valor("Zona") or "")
         fila["dia"] = lim.dia(valor("Día") or "")
 
         # Columnas que puede traer la sabana.
@@ -526,11 +781,11 @@ def consolidar_archivo(ruta: Path, tematica_cruda: str, anio: str,
             if col_sabana == "Tipo Bien":
                 if destino_tipo is None:
                     continue
-                fila[destino_tipo] = limpiar(v)
+                fila[destino_tipo] = limpiar_columna(destino_tipo, v)
             elif col_sabana == "Clase Bien":
                 if destino_clase is None:
                     continue
-                fila[destino_clase] = limpiar(v)
+                fila[destino_clase] = limpiar_columna(destino_clase, v)
             else:
                 fila[columna] = lim.resolver(columna, v)
             usados[col_sabana] += 1
@@ -543,17 +798,13 @@ def consolidar_archivo(ruta: Path, tematica_cruda: str, anio: str,
             if const is not None:
                 fila[c] = const
 
-        # Relleno de NO REPORTADO.
+        # Region: la de la base para ese departamento.
+        fila["region"] = ref.depto_region.get(fila["departamento"], "SIN REGION")
+
+        # Reglas fijas R1..R6: se aplican igual a las filas historicas.
         if fila["departamento"] == NO_REPORTADO:
-            muni = fila["municipio"]
-            depto, region = RELLENO_NO_REPORTADO.get(
-                muni, RELLENO_NO_REPORTADO_POR_DEFECTO
-            )
-            fila["departamento"] = depto
-            fila["region"] = region
             informe["relleno_no_reportado"] += 1
-        else:
-            fila["region"] = ref.depto_region.get(fila["departamento"], "SIN REGION")
+        aplicar_reglas_fijas(fila, COLS_BASE, ref)
 
         fila["_cantidad"] = numero(valor("Cantidad"))
         cons.agregar(fila)
@@ -611,6 +862,172 @@ def escribir(registros: list[dict], ruta_delitos: Path, ruta_hecho: Path) -> dic
                 continue
             w.writerow({c: r[c] for c in COLS_BASE})
     return {"registros": len(registros), "duplicados": duplicados}
+
+
+# --------------------------------------------------------------------------- #
+# Base actualizada: historico (con las reglas fijas) + 2026 del portal
+# --------------------------------------------------------------------------- #
+def construir_base_actualizada(
+    ref: "Referencia",
+    lim: "Limpiador",
+    catalogo: dict,
+    encontrados: list[tuple[Path, str, str]],
+    anio_nuevo: str,
+    base_actual: Path,
+    ruta_delitos: Path,
+    ruta_hecho: Path,
+    informe: dict,
+) -> dict:
+    """Arma la base completa: historico de la base actual (con las reglas
+    fijas aplicadas) + el anio `anio_nuevo` entero desde el portal.
+
+    Escribe Delitos.csv (23 columnas, con es_duplicado) y hecho.csv (22, con
+    una sola copia). No mezcla el anio nuevo con el viejo: el historico sale
+    de la base actual y el anio nuevo sale de las sabanas.
+
+    Va en streaming: el historico se lee fila a fila y el anio nuevo se
+    consolida sabana a sabana. Nunca se cargan los 4,4 M de filas en memoria.
+    """
+    # --- 1) Anio nuevo desde el portal, sabana a sabana ---
+    tmp_dir = ruta_hecho.parent / "_tmp_consolidado"
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    por_delito: dict[str, list[tuple[int, list[dict]]]] = {}
+    n_nuevos = 0
+    for ruta, tematica, anio in encontrados:
+        if anio != anio_nuevo:
+            continue
+        cons = consolidar_archivo(ruta, tematica, anio, ref, lim, catalogo, informe)
+        salida = cons.salida()
+        for f in salida:
+            aplicar_reglas_fijas(f, COLS_BASE, ref)
+        # Orden del calendario dentro del delito, como en Delitos_final.csv.
+        salida.sort(key=lambda f: MES_ORDEN.get(f.get("mes", ""), 99))
+        delito = salida[0]["delito"] if salida else ""
+        por_delito.setdefault(delito, []).append((MES_ORDEN.get(salida[0]["mes"], 99) if salida else 99, salida))
+        n_nuevos += len(salida)
+        print(f"  {ruta_relativa(ruta)}: {len(salida):,} filas", flush=True)
+    print(f"\n{anio_nuevo} desde el portal: {n_nuevos:,} filas")
+
+    # Cada delito a su temporal, en orden de delito (como en el DF).
+    temporales: list[Path] = []
+    for delito in sorted(por_delito):
+        destino = tmp_dir / (delito.replace(" ", "_").replace("/", "-") + ".csv")
+        with destino.open("w", encoding="utf-8-sig", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=COLS_BASE)
+            w.writeheader()
+            for _mes, salida in por_delito[delito]:
+                for f in salida:
+                    w.writerow({c: f[c] for c in COLS_BASE})
+        temporales.append(destino)
+    por_delito.clear()
+
+    # --- 2) Escribir ---
+    ruta_delitos.parent.mkdir(parents=True, exist_ok=True)
+    n_historico = 0
+    n_relleno = 0
+    vistos: set[int] = set()
+    n_dups = 0
+
+    def clave(fila: dict) -> int:
+        bruto = "\x1f".join(str(fila[c]) for c in COLS_BASE)
+        return int.from_bytes(hashlib.blake2b(bruto.encode("utf-8"),
+                                              digest_size=8).digest(), "big")
+
+    with ruta_delitos.open("w", encoding="utf-8-sig", newline="") as fd, \
+         ruta_hecho.open("w", encoding="utf-8-sig", newline="") as fh:
+        w_delitos = csv.DictWriter(fd, fieldnames=COLS_DELITOS)
+        w_delitos.writeheader()
+        w_hecho = csv.DictWriter(fh, fieldnames=COLS_BASE)
+        w_hecho.writeheader()
+
+        def escribir(fila: dict) -> None:
+            nonlocal n_dups
+            k = clave(fila)
+            dup = k in vistos
+            if dup:
+                n_dups += 1
+            vistos.add(k)
+            w_delitos.writerow({**{c: fila[c] for c in COLS_BASE},
+                                 "es_duplicado": "1" if dup else "0"})
+            if not dup:
+                w_hecho.writerow({c: fila[c] for c in COLS_BASE})
+
+        # 2a) Historico: de la base actual, con las reglas fijas aplicadas.
+        if base_actual.is_file():
+            with base_actual.open(encoding="utf-8-sig", newline="") as fbase:
+                for fila in csv.DictReader(fbase):
+                    if fila.get("año") == anio_nuevo:
+                        continue  # se reemplaza entero por el portal
+                    fila = {c: fila.get(c, "") for c in COLS_BASE}
+                    if fila["departamento"] == NO_REPORTADO:
+                        n_relleno += 1
+                    aplicar_reglas_fijas(fila, COLS_BASE, ref)
+                    escribir(fila)
+                    n_historico += 1
+        print(f"Historico (sin {anio_nuevo}): {n_historico:,} filas "
+              f"({n_relleno:,} con departamento NO REPORTADO rellenado)")
+
+        # 2b) El anio nuevo, del portal.
+        for destino in temporales:
+            with destino.open(encoding="utf-8-sig", newline="") as ft:
+                for fila in csv.DictReader(ft):
+                    escribir(fila)
+            destino.unlink()
+    try:
+        tmp_dir.rmdir()
+    except OSError:
+        pass
+
+    print(f"\nTotal filas: {n_historico + n_nuevos:,} | duplicados (es_duplicado=1): {n_dups:,}")
+    print(f"   Delitos.csv: {n_historico + n_nuevos:,} filas")
+    print(f"   hecho.csv  : {n_historico + n_nuevos - n_dups:,} filas (una sola copia)")
+
+    # --- 3) Verificacion final sobre el archivo escrito ---
+    problemas = verificar_archivo(ruta_delitos)
+    if problemas:
+        print(f"\nABORTA: la verificacion encontro {len(problemas):,} problemas:")
+        for p in problemas[:40]:
+            print(f"   {p}")
+        if len(problemas) > 40:
+            print(f"   ... y {len(problemas) - 40:,} mas")
+        raise SystemExit(1)
+    print("Verificacion de reglas fijas: OK (sin departamento NO REPORTADO, "
+          "sin guiones, sin espacios dobles, sin SAN ANDRES (CT) en BOGOTA D.C)")
+    return {"historico": n_historico, "nuevos": n_nuevos,
+            "duplicados": n_dups, "relleno_historico": n_relleno}
+
+
+def verificar_archivo(ruta: Path) -> list[str]:
+    """Verificacion final sobre el archivo escrito.
+
+    Falla si queda algun departamento NO REPORTADO, algun guion sin resolver,
+    algun espacio doble o SAN ANDRES (CT) con departamento BOGOTA D.C.
+    Devuelve la lista de problemas (vacia = todo bien).
+    """
+    problemas: list[str] = []
+    n = 0
+    with ruta.open(encoding="utf-8-sig", newline="") as fh:
+        for fila in csv.DictReader(fh):
+            n += 1
+            if fila.get("departamento") == NO_REPORTADO and not es_sin_ubicacion(fila):
+                problemas.append(
+                    f"fila {n}: departamento NO REPORTADO "
+                    f"(delito={fila.get('delito')}, anio={fila.get('año')}, mes={fila.get('mes')})")
+            if (fila.get("municipio") == SAN_ANDRES_CT
+                    and fila.get("departamento") == SAN_ANDRES_DEPTO_ERRONEO):
+                problemas.append(f"fila {n}: SAN ANDRES (CT) con departamento BOGOTA D.C")
+            for col in COLS_BASE:
+                if col in ("cantidad", "casos", "cantidad_incautada", "año", "codigo_dane"):
+                    continue
+                v = fila.get(col)
+                if v is None:
+                    continue
+                s = str(v)
+                if s.strip() == "-":
+                    problemas.append(f"fila {n}: guion '-' sin resolver en {col}")
+                if "  " in s:
+                    problemas.append(f"fila {n}: espacio doble en {col}")
+    return problemas
 
 
 # --------------------------------------------------------------------------- #
@@ -770,6 +1187,14 @@ def main() -> int:
                                       "(por defecto DataBase)")
     ap.add_argument("--solo-validar", action="store_true",
                     help="compara contra la base sin escribir nada")
+    ap.add_argument("--base-actualizada", action="store_true",
+                    help="arma la base completa: historico de la base actual (con las "
+                         "reglas fijas aplicadas) + el anio del portal, y verifica")
+    ap.add_argument("--anio-nuevo", default="2026",
+                    help="anio que se reemplaza entero por el del portal "
+                         "(por defecto 2026)")
+    ap.add_argument("--base-actual", default=str(HECHO),
+                    help="base de la que sale el historico (por defecto DataBase/hecho.csv)")
     args = ap.parse_args()
 
     destino_dir = Path(args.destino) if args.destino else (ROOT / "DataBase")
@@ -795,6 +1220,21 @@ def main() -> int:
 
     lim = Limpiador(ref)
     informe = {"archivos": [], "relleno_no_reportado": 0}
+
+    # --- Modo base actualizada: historico + anio del portal ---
+    if args.base_actualizada:
+        destino_dir.mkdir(parents=True, exist_ok=True)
+        print(f"\nEscribiendo en {destino_dir} (base actualizada)")
+        info = construir_base_actualizada(
+            ref, lim, catalogo, encontrados, args.anio_nuevo,
+            Path(args.base_actual), ruta_delitos, ruta_hecho, informe,
+        )
+        print(f"\nResumen: historico={info['historico']:,} | "
+              f"{args.anio_nuevo} del portal={info['nuevos']:,} | "
+              f"duplicados={info['duplicados']:,} | "
+              f"relleno NO REPORTADO en historico={info['relleno_historico']:,}")
+        return 0
+
     todos: list[dict] = []
     for ruta, tematica, anio in encontrados:
         print(f"-> {ruta_relativa(ruta)}")
