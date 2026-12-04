@@ -18,7 +18,7 @@ Archivo `DataBase/hecho.csv` con 4.362.104 registros y 34 delitos, de 2020 a 202
 
 | Columna | Uso | Unidad |
 |:---|:---|:---|
-| `casos` | **SI** — conteo de casos reportados | registros |
+| `casos` | **SI** — conteo de casos reportados | casos |
 | `cantidad_incautada` | **SI** — peso incautado | gramos |
 | `cantidad` | **NO** — nunca sumar | mezclada |
 

@@ -4,17 +4,78 @@ Chatbot que responde preguntas sobre los datos delictivos de Colombia
 (SIEDCO 2020-2026) usando el **mismo** dataset que consume la web:
 `DataBase/hecho.csv` (4.362.104 registros, sin duplicados).
 
+## La regla de oro
+
+**Ninguna cifra sale de memoria, de textos fijos ni del catalogo.** Todo
+numero que se reporta viene de una consulta SQL ejecutada **en ese momento**
+con DuckDB sobre `DataBase/hecho.csv`.
+
+El catalogo OKF se usa **solo como diccionario de conceptos**: que delito es,
+que columna sumar, que sinonimos tiene, que metricas existen. Sus totales
+precalculados (`x-indecol-total`, `x-indecol-registros`) **no** son la fuente
+de ninguna respuesta: si un total esta en el catalogo, sirve de guia para
+armar el SQL, y el SQL es el que produce la cifra.
+
+Los totales precalculados se conservan en el bundle porque son metadatos
+valiosos del catalogo (y su firma los cubre), pero el runtime del chat **no
+los carga** para responder: `chat/catalogo.py` expone el delito con su nombre,
+tematica, metrica, unidad, rango de anios y sinonimos, y nada mas.
+
 ## Como funciona
 
 1. Al arrancar **verifica la firma** del catalogo `chat/catalogo-okf/` (hashes
    de cada archivo + Ed25519 sobre el manifiesto) y revisa la anti-basura.
    Si algo falla, **el servidor no levanta** y dice por que.
-2. Ante una pregunta, ubica la tematica, el delito y la metrica con el
-   catalogo OKF. Al modelo solo se le mandan los conceptos relevantes, nunca
-   todo el catalogo.
-3. Si el total ya esta en el catalogo, responde desde ahi **sin tocar la base**.
-4. Si hace falta detalle (municipio, mes, perfil), genera SQL y se ejecuta
-   con DuckDB sobre `hecho.csv`, en solo lectura.
+2. Ante una pregunta, el modelo decide si es **conversacion** o **datos**.
+   - Conversacion (saludo, agradecimiento, "¿qué puedes hacer?", charla):
+     responde breve y natural, **sin consulta y sin cifras**.
+   - Datos: siempre se genera SQL, se ejecuta y se redacta la respuesta con
+     el numero verificado. Si no hay resultado, se dice con naturalidad.
+3. El **modelo propone** que se pregunta (metrica, delito, lugar, anio,
+   desglose) y como redactarlo. **Nunca escribe el SQL ni una cifra.**
+4. El **servidor resuelve los nombres** contra los valores DISTINCT reales de
+   la columna en la base, arma el SQL con esos valores exactos y lo ejecuta:
+   - `BARRANQUILLA` -> `BARRANQUILLA (CT)`
+   - `HOMICIDIO` -> `HOMICIDIOS`
+   - Si hay varias opciones, **pregunta cual** (y muestra el departamento de
+     cada una: `ARMENIA` es Antioquia y `ARMENIA (CT)` es Quindio).
+   - Si no hay ninguna, **lo dice sin inventar**.
+5. La cifra que sale de la consulta se coloca en la frase del modelo. Si la
+   frase trae alguna cifra que no es la de la consulta, **se descarta**: la
+   respuesta se rehace con el dato verificado.
+
+### Reparto de trabajo
+
+| Decide | El modelo | El servidor |
+|:---|:---|:---|
+| Conversacion o datos | si | — |
+| Metrica, desglose, limite | si | — |
+| Los nombres | como los dijo la persona | los resuelve contra la base |
+| La consulta | — | la arma y la ejecuta |
+| La cifra | — | sale de la fila que devolvio la consulta |
+| La unidad | — | sale de la metrica que se sumo |
+| La frase | plantilla con marcadores | sustituye la cifra verificada |
+
+### Unidades
+
+La unidad se deriva de la metrica que se **`SUM`** de verdad, no de lo que
+diga la prosa:
+
+| Consulta | Unidad |
+|:---|:---|
+| `SUM(CAST(casos AS DOUBLE))` | casos |
+| `COUNT(*)` | registros |
+| `SUM(CAST(cantidad_incautada AS DOUBLE))` | gramos |
+
+La columna `cantidad` esta **vetada**: mezcla gramos, casos, personas,
+victimas, vehiculos y armas.
+
+### Sin memoria
+
+El chat **no aprende ni guarda**: no hay cache de respuestas, no hay memoria
+que reemplace la consulta y no se escribe nada en el catalogo. Cada pregunta
+de datos vuelve a consultar la base. Un total guardado en cache es una cifra
+que envejece sin que nadie lo note.
 
 La validacion del SQL es **en codigo**, no se confia en el modelo:
 
@@ -61,12 +122,19 @@ Ollama acepta cualquier clave: se pone `ollama` como marcador.
 ### Modo stub
 
 Si `LLM_API_KEY` esta vacia, el servidor **arranca igual** en modo stub: no
-llama a ningun modelo y responde con el catalogo y consultas directas a la
-base. La consola avisa:
+llama a ningun modelo. La consola avisa:
 
 ```
 AVISO: sin LLM_API_KEY -> modo stub (no se llamara a ningun modelo)
 ```
+
+En ese modo:
+
+- La intencion se decide por palabras (pide cifras / no pide cifras).
+- La consulta se arma con plantillas, usando el catalogo como diccionario.
+- La frase se compone en el servidor con los filtros ya resueltos.
+- Si no se entiende la pregunta, se dice y se sugieren ejemplos.
+- **Nunca** se recurre a un total del catalogo para rellenar el hueco.
 
 Es util para probar la web sin gastar cuota.
 
@@ -126,8 +194,8 @@ curl -s http://127.0.0.1:8000/preguntar \
 {
   "respuesta": "En 2024 hubo 316.172 casos de hurto a personas.",
   "numero": 316172,
-  "unidad": "registros",
-  "sql": "SELECT SUM(CAST(casos AS DOUBLE)) AS total ...",
+  "unidad": "casos",
+  "sql": "SELECT SUM(CAST(casos AS DOUBLE)) AS total FROM hechos WHERE delito = 'HURTO A PERSONAS' AND CAST(\"año\" AS VARCHAR) = '2024' LIMIT 1",
   "origen": "sql",
   "conceptos_okf": ["delitos/hurto-a-personas.md"],
   "hash_manifiesto": "262c519d07e1d471406362d6d0b9f07c...",
@@ -136,6 +204,9 @@ curl -s http://127.0.0.1:8000/preguntar \
   "modo": "stub"
 }
 ```
+
+El campo `sql` siempre viene con la consulta que produjo la cifra: si no hay
+`sql`, no hay cifra, y la respuesta es conversacional.
 
 ## Conectar con la web
 
@@ -212,6 +283,12 @@ bloquea es la basura real.
 indecol_venv/bin/python chat/pruebas/probar_preguntas.py
 ```
 
-Hace las 5 preguntas de referencia contra el backend que este corriendo en
+Hace las 8 preguntas de referencia contra el backend que este corriendo en
 `127.0.0.1:8000` y muestra la respuesta, el numero, el SQL y el hash del
 catalogo de cada una.
+
+Los valores esperados **no estan escritos a mano**: la prueba los calcula con
+SQL sobre `DataBase/hecho.csv`, con DuckDB. Si el chat responde otra cosa, es
+que invento la cifra. Ademas comprueba que ninguna respuesta traiga una cifra
+que no salga de su propia consulta (salvo las que la persona escribio en la
+pregunta, como el ano).

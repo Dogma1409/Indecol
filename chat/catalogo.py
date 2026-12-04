@@ -45,6 +45,12 @@ PALABRAS_GENERICAS = {
     "municipio", "ciudad", "departamento", "departamentos", "ano", "anio",
     "anios", "mes", "meses", "region", "gracia", "favor", "durante",
     "entre", "para", "por", "con", "una", "uno", "unos", "unas",
+    # Preposiciones, articulos y conjunciones: no identifican un delito.
+    # Sin esta lista, 'en' coincidia con el sinonimo 'amenazas EN contra
+    # de' y 'cuantos casos hay en total?' salia como 7 delitos distintos.
+    "en", "de", "del", "a", "al", "la", "el", "los", "las", "un", "y", "o",
+    "u", "lo", "le", "les", "su", "sus", "mi", "mis", "tu", "tus",
+    "nos", "nuestro", "esta", "este", "esto", "ese", "aquel",
 }
 
 # Puntuacion minima para considerar que un delito encaja con la pregunta.
@@ -69,14 +75,19 @@ class Concepto:
 
 @dataclass
 class Delito:
+    """Un delito del catalogo: CONCEPTOS, no cifras.
+
+    No se guarda ningun total. El catalogo dice que delito es, que tematica
+    tiene, que metrica se le suma y como se llama cada sinonimo. La cifra la
+    da la base, consultada en el momento de la pregunta.
+    """
+
     slug: str
     nombre: str
     tematica: str
     tematica_slug: str
     metrica: str
     unidad: str
-    total: float
-    registros: int
     desde: int
     hasta: int
     sinonimos: list[str]
@@ -213,23 +224,27 @@ class Catalogo:
         return encontrados[:limite]
 
     def resumen(self) -> str:
-        """Texto compacto del catalogo para el prompt del modelo."""
+        """Texto compacto del catalogo para el prompt del modelo.
+
+        Solo CONCEPTOS: nombre, tematica, metrica, sinonimos y las columnas
+        de la base. Los totales precalculados del bundle NO se pasan al
+        modelo: la cifra la da la consulta, no el catalogo.
+        """
         lineas = [
             f"CATALOGO INDECOL (SIEDCO 2020-2026). {len(self.delitos)} delitos, "
             f"{len(self.tematicas)} tematicas.",
             "",
-            "DELITOS (slug | nombre | tematica | metrica | unidad | total | anios | sinonimos):",
+            "DELITOS (nombre | tematica | metrica | sinonimos):",
         ]
-        for delito in sorted(self.delitos.values(), key=lambda d: -d.registros):
+        for delito in sorted(self.delitos.values(), key=lambda d: d.nombre):
             lineas.append(
-                f"- {delito.slug} | {delito.nombre} | {delito.tematica} | "
-                f"{delito.metrica} | {delito.unidad} | {delito.total} | "
-                f"{delito.desde}-{delito.hasta} | {', '.join(delito.sinonimos[:4])}"
+                f"- {delito.nombre} | {delito.tematica} | {delito.metrica} | "
+                f"{', '.join(delito.sinonimos[:4])}"
             )
         lineas += [
             "",
             "METRICAS VALIDAS (solo estas dos, NUNCA 'cantidad'):",
-            "- casos (unidad: registros) -> SUM(CAST(casos AS DOUBLE))",
+            "- casos (unidad: casos) -> SUM(CAST(casos AS DOUBLE))",
             "- cantidad_incautada (unidad: gramos) -> SUM(CAST(cantidad_incautada AS DOUBLE))",
             "",
             "COLUMNAS DE DataBase/hecho.csv: tematica, delito, año, mes, departamento,",
@@ -244,8 +259,17 @@ class Catalogo:
 # Utilidades
 # ------------------------------------------------------------------ #
 def normalize(value: Any) -> str:
+    """Texto comparable: sin tildes, en minusculas y sin puntuacion.
+
+    La puntuacion se cambia por espacio y no se borra, para que las palabras
+    no queden pegadas: 'hubo?' debe verse como 'hubo', si no la palabra se
+    escapa de la lista de palabras genericas y las coincidencias del
+    catalogo fallan ('cuantos robos hubo?' no encuentra ningun delito).
+    """
     text = unicodedata.normalize("NFKD", str(value or ""))
-    return "".join(c for c in text if not unicodedata.combining(c)).casefold().strip()
+    sin_acentos = "".join(c for c in text if not unicodedata.combining(c))
+    sin_puntuacion = re.sub(r"[^\w\s]", " ", sin_acentos, flags=re.UNICODE)
+    return re.sub(r"\s+", " ", sin_puntuacion).casefold().strip()
 
 
 def _singular(palabra: str) -> str:
@@ -514,9 +538,7 @@ def cargar_catalogo(ruta: Path) -> Catalogo:
             tematica=str(fm.get("x-indecol-tematica", "")),
             tematica_slug=str(fm.get("x-indecol-tematica-slug", "")),
             metrica=str(fm.get("x-indecol-metrica", "casos")),
-            unidad=str(fm.get("x-indecol-unidad", "registros")),
-            total=float(fm.get("x-indecol-total", 0) or 0),
-            registros=int(fm.get("x-indecol-registros", 0) or 0),
+            unidad=str(fm.get("x-indecol-unidad", "casos")),
             desde=int(fm.get("x-indecol-desde", 0) or 0),
             hasta=int(fm.get("x-indecol-hasta", 0) or 0),
             sinonimos=[str(s) for s in sinonimos],

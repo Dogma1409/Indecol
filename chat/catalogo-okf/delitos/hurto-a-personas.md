@@ -6,7 +6,7 @@ tags: [indecol, siedco, delito, hurto-a-personas]
 x-indecol-tematica: MODALIDADES DE HURTOS
 x-indecol-tematica-slug: modalidades-de-hurtos
 x-indecol-metrica: casos
-x-indecol-unidad: registros
+x-indecol-unidad: casos
 x-indecol-total: 2051003
 x-indecol-registros: 946661
 x-indecol-desde: 2020
@@ -19,8 +19,8 @@ Delito de la tematica **MODALIDADES DE HURTOS** con 946.661 registros y 2.051.00
 
 # Metrica
 
-- Metrica: `casos` (Conteo de casos reportados (registros de la base).)
-- Unidad: `registros`
+- Metrica: `casos` (Conteo de casos reportados en la base.)
+- Unidad: `casos`
 - Total: 2.051.003
 
 # Cobertura

@@ -33,8 +33,8 @@ EN_STUB = not API_KEY
 
 MENSAJE_STUB = (
     "Modo stub: no hay LLM_API_KEY configurada, asi que no se consulto "
-    "ningun modelo. La respuesta se resolvio con el catalogo OKF y, cuando "
-    "hacia falta detalle, con una consulta directa a la base."
+    "ningun modelo. La pregunta se entendio con el catalogo OKF como "
+    "diccionario y la cifra salio de una consulta directa a la base."
 )
 
 MENSAJE_LIMITE = (

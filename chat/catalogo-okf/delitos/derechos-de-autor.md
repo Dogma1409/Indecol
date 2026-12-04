@@ -6,7 +6,7 @@ tags: [indecol, siedco, delito, derechos-de-autor]
 x-indecol-tematica: DELITOS INFORMATICOS Y PROPIEDAD INTELECTUAL
 x-indecol-tematica-slug: delitos-informaticos-y-propiedad-intelectual
 x-indecol-metrica: casos
-x-indecol-unidad: registros
+x-indecol-unidad: casos
 x-indecol-total: 457
 x-indecol-registros: 437
 x-indecol-desde: 2020
@@ -19,8 +19,8 @@ Delito de la tematica **DELITOS INFORMATICOS Y PROPIEDAD INTELECTUAL** con 437 r
 
 # Metrica
 
-- Metrica: `casos` (Conteo de casos reportados (registros de la base).)
-- Unidad: `registros`
+- Metrica: `casos` (Conteo de casos reportados en la base.)
+- Unidad: `casos`
 - Total: 457
 
 # Cobertura

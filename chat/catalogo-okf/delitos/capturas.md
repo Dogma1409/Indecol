@@ -6,7 +6,7 @@ tags: [indecol, siedco, delito, capturas]
 x-indecol-tematica: "CONTROL DE ARMAS, SUSTANCIAS Y CAPTURAS"
 x-indecol-tematica-slug: control-de-armas-sustancias-y-capturas
 x-indecol-metrica: casos
-x-indecol-unidad: registros
+x-indecol-unidad: casos
 x-indecol-total: 1298579
 x-indecol-registros: 349667
 x-indecol-desde: 2020
@@ -19,8 +19,8 @@ Delito de la tematica **CONTROL DE ARMAS, SUSTANCIAS Y CAPTURAS** con 349.667 re
 
 # Metrica
 
-- Metrica: `casos` (Conteo de casos reportados (registros de la base).)
-- Unidad: `registros`
+- Metrica: `casos` (Conteo de casos reportados en la base.)
+- Unidad: `casos`
 - Total: 1.298.579
 
 # Cobertura

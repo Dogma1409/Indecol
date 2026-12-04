@@ -6,7 +6,7 @@ tags: [indecol, siedco, delito, terrorismo]
 x-indecol-tematica: DELITOS CONTRA BIENES Y RECURSOS
 x-indecol-tematica-slug: delitos-contra-bienes-y-recursos
 x-indecol-metrica: casos
-x-indecol-unidad: registros
+x-indecol-unidad: casos
 x-indecol-total: 2150
 x-indecol-registros: 2045
 x-indecol-desde: 2020
@@ -19,8 +19,8 @@ Delito de la tematica **DELITOS CONTRA BIENES Y RECURSOS** con 2.045 registros y
 
 # Metrica
 
-- Metrica: `casos` (Conteo de casos reportados (registros de la base).)
-- Unidad: `registros`
+- Metrica: `casos` (Conteo de casos reportados en la base.)
+- Unidad: `casos`
 - Total: 2.150
 
 # Cobertura

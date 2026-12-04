@@ -6,87 +6,87 @@
   "files": [
     {
       "path": "computaciones/total-cantidad-incautada.md",
-      "sha256": "dd8781fdde76ef65383a7f735c9242926151af90ff179be8257ba7ac77019229"
+      "sha256": "803b730cbec0caedc8bcb02a79396ea1d16736e964dee376be5615af6fb28b24"
     },
     {
       "path": "computaciones/total-casos.md",
-      "sha256": "38ed3742d46bee0a51ec9ad34756fdbf673c54300777cf1edea3b4f679fca9b3"
+      "sha256": "057dd25ff965348ae781a1aed5dcf985e9c9e9650a42983b73adba5b3a276616"
     },
     {
       "path": "delitos/abigeato.md",
-      "sha256": "17afca744aea5f598ed2b142c68d4a0b01a464f78e9634e99cb65261f5e01298"
+      "sha256": "eaef952670fd4206a04d08f15df371d1ea7be5cbe5eea6689b9b619a2b7a370e"
     },
     {
       "path": "delitos/amenazas.md",
-      "sha256": "d867c1d403cd8f17d6a0e88b632493701263e66e0907cc9a94f353e932ea9088"
+      "sha256": "af6c9af66e19c7ea818e0c4b4d2a48132deeca609cf7a2a02060203056f503e7"
     },
     {
       "path": "delitos/automotores-recuperados.md",
-      "sha256": "a1993fed70513c34b0fd69149386e97aa4f8b01efdceb6ac5853d76c4213b6c3"
+      "sha256": "b613ffce010fb07dc3c2480b54482ddd5471b5a31322fd70ccc61bd1629cf2a3"
     },
     {
       "path": "delitos/capturas.md",
-      "sha256": "9300f599f5a8cf2df66226725c76a263fccb65c6de121480cbbe4e313c05704f"
+      "sha256": "02557b994e4abb562aa7bc286d319af5b42e0ebe9a2319a6cc92a750f673ad16"
     },
     {
       "path": "delitos/contra-administracion-publica.md",
-      "sha256": "af9fa1f46d02ee5f5c9452fd470939390b5350e66b7c27f317778ec301475382"
+      "sha256": "ca754897ac3e2fa13f12e34dbff6ce4b613f1f5c55131a0e11aa77d2509b85a2"
     },
     {
       "path": "delitos/delitos-contra-el-medio-ambiente.md",
-      "sha256": "c3de49f601818ecbbc24bbeefff432e0a4b4eedc6c5a8b4fedfc3811cf678743"
+      "sha256": "f1335b76e7d7d749c2b7194ae613f1bb4efcec72dac17ad51f13ea25cd48b280"
     },
     {
       "path": "delitos/delitos-informaticos.md",
-      "sha256": "a3a01509a616de3d9e872ff4cec44fd94d7ac2a813e8f8b28769098e3cb408ab"
+      "sha256": "7b57ba35a1b802d3d72ccb6228434ecd4c2fdeddc246b1d3296b3b6302658404"
     },
     {
       "path": "delitos/delitos-sexuales.md",
-      "sha256": "ba797172cb89f23034b871d68fbbf286ee9c3a1226414c13734e3ac48399f0a5"
+      "sha256": "88916c862a34ae69cca19082ec258ec931fdcd0d9976fd20d66d6100cf37555f"
     },
     {
       "path": "delitos/derechos-de-autor.md",
-      "sha256": "3964aad19017468037a259a4f1e0ae51b5082d5139daf2f43c1181a73235de1d"
+      "sha256": "77e0fcd9df385c4b71e08fa80a0898fadbcda2dd0cb52396a480cfbf9f0d8d58"
     },
     {
       "path": "delitos/estafa.md",
-      "sha256": "68eaa9f2e89d6a391b3c88c18131d1f687a5a6c0c2b1e98c245dc6dabaf50c4c"
+      "sha256": "2e5ea0dad9a9e637cd78491501c90fedbfbc1a6efa8e2df7578248bd41dc1913"
     },
     {
       "path": "delitos/extorsion.md",
-      "sha256": "03cda3fbac0763545d6aa2ddd7c8df2c6297d2c107719876960a1a813470b636"
+      "sha256": "63ee3544cd5979fd1c7c7edb68747c220160d4e6bf3efb6db0be507557bf89b9"
     },
     {
       "path": "delitos/homicidios-en-accidentes-de-transito.md",
-      "sha256": "b7e35fef9291074783a464e0b805718badffc7492b33bb5f3bd50c6e4a820794"
+      "sha256": "b2ba91a600134bd59386b2b3eb99a47434f07737794699f3755502cbe0ab4c92"
     },
     {
       "path": "delitos/homicidios.md",
-      "sha256": "0aa20348bc02453ebb3b142987b521f5a1b382a86839e6e740f60470214e936c"
+      "sha256": "9fb576caf47ad4d0bfe59cda981d6e104ee232f444e8fc19f1a735d63f23338b"
     },
     {
       "path": "delitos/hurto-a-automotores.md",
-      "sha256": "3da857f2360d4bad2dbce5781cf2b518049d0e05baea7ed8910b0a72f19c04a4"
+      "sha256": "78702601731d1f2497f1d0f7ec37930d297367589b666b2a40c89a38ca5f45c1"
     },
     {
       "path": "delitos/hurto-a-comercio.md",
-      "sha256": "e892ab7df3d54ec1979bf8a8e1d0cd970d7d85fb026ce551bd35713a1c300cc0"
+      "sha256": "a23ca73bf2333decbd807b4413a4d0d2f83334eab124086ae4e7b854111bff76"
     },
     {
       "path": "delitos/hurto-a-entidades-financieras.md",
-      "sha256": "cdd554a2aa6d8702ea32f8faadaf034f55e9a05d1be7d4983d44adc50931e67f"
+      "sha256": "648bf1e0670093dc6924ad9941ba6c01872151be6d107af859025b150b931687"
     },
     {
       "path": "delitos/hurto-a-motocicletas.md",
-      "sha256": "982d0dc6d8b2c33ba4e7cac57b28fa71634e15f6b135d8d6ee9cf9fca29e2c0f"
+      "sha256": "403299f330d11a20b15f982868ac690934fbd4e77ea4a017ceddee182ecea277"
     },
     {
       "path": "delitos/hurto-a-personas.md",
-      "sha256": "5c1e488d688aa98478a5830cfa9a5b89aa1372a0c9dce6ca7113da54e1a029cb"
+      "sha256": "f2fc7e9d2e08cb383bb961e11ca7dd6d00bb56fb39102f3a5856f8253d44b54a"
     },
     {
       "path": "delitos/hurto-a-residencias.md",
-      "sha256": "bb0ddecdc5abcf423b7727c33467ef6c79073334992d6651214c3672dbc4ef78"
+      "sha256": "ce29914a517620011125b71f42d5c57b1764454d0e4ad63440ac2bb46b158a05"
     },
     {
       "path": "delitos/incautacion-armas-de-fuego.md",
@@ -98,59 +98,59 @@
     },
     {
       "path": "delitos/injuria-y-calumnia.md",
-      "sha256": "2486b9f589450ec8fbd2fe3caffe4602548ea4b44737d23e1b830cd427c88e1c"
+      "sha256": "83addc7a979fceb6bacfae22f623c18a064b386549d8d82e1161ba2dba6f3797"
     },
     {
       "path": "delitos/lesiones-en-accidentes-de-transito.md",
-      "sha256": "8cf303ebaaba3891823b8e12931cd3e601088b1f3b6c37913ecfebf7e4b12732"
+      "sha256": "c085c24701458518a8bd04dad5d52a9da1c98260e4879291476f1b3c3e5232e1"
     },
     {
       "path": "delitos/lesiones-personales.md",
-      "sha256": "6a69958747a7b93c8e67babe4023b0301a54d2781298a85ac52f04706821222e"
+      "sha256": "8713c59f13e9c6e61cbd2652763dfecf6c80f22cee242b0e3188bd4e6340ade9"
     },
     {
       "path": "delitos/maltrato-animal.md",
-      "sha256": "7523381c01c28f2e3a89093b0f824b7bba0dfcfea017de3de9ad6405dadac3db"
+      "sha256": "7bfea9c11b8dbadf1f9b78e4f4f3f8643b5ee3ec2e7262b46110d3c62ffdff7f"
     },
     {
       "path": "delitos/motocicletas-recuperadas.md",
-      "sha256": "ea8c7a80053e5ec1361f50023d4e03e322df7e5b8e060866d86457b9214ffcb1"
+      "sha256": "96b2e3c94d70522b4958bdd9f2e43d3cb8b6223f7ac3f56ed1c9c13e3dee39e1"
     },
     {
       "path": "delitos/pirateria-terrestre.md",
-      "sha256": "c558d984baae57d1556b0122ac58204920533847716916016dc93cbaa1cde4ea"
+      "sha256": "0cc1800e67b09bd5fe34054e9ddd576aed8af14c0b75cd0567e32dbea79137d0"
     },
     {
       "path": "delitos/secuestro-extorsivo.md",
-      "sha256": "1f5ea226795ac38491743a586f9b18195e7d85d1372737dc1174c3147148efe0"
+      "sha256": "226fea12346ec96fb4e3aa5eabdcab16faa5965017378cf0e4438400c133b20b"
     },
     {
       "path": "delitos/secuestro-simple.md",
-      "sha256": "05ab825effefa282578dea01d49da03c6839b864d8c00836d9a432909e3d36cc"
+      "sha256": "358e2237d8f75a97224a66730ee96e3732859729f31eb1696c5f520167251874"
     },
     {
       "path": "delitos/terrorismo.md",
-      "sha256": "482b381a0b48ba1918e809ff1253e6d01f1aec3ef46a7e186c448c8515505fe9"
+      "sha256": "f732f96859be89a399824bdf00be50b14375c042a7e7fdb583ce9d1616ec7da5"
     },
     {
       "path": "delitos/trafico-migrantes.md",
-      "sha256": "92e63cd84a666e073114bfc77be03bb6ab4d6a7e3a446d64aadd2f873d079fcc"
+      "sha256": "297d78464f6136437b1c4f303d8969524ed54e9f687bdee0f55c83092c6ddcd1"
     },
     {
       "path": "delitos/trata-personas.md",
-      "sha256": "ea294912632ae5b1e831457cd0cc287427c4cb18818ef89b77bf43d6e94d0b23"
+      "sha256": "76547521f01f9768932f01da22b864646db2852ba1e3cc9227f0a53ac4f6dded"
     },
     {
       "path": "delitos/violencia-a-servidor-publico.md",
-      "sha256": "55aac72534c99485e23ce3637dda4739a9808ccfceb8d7aefe3a3311b0caa07f"
+      "sha256": "3b050fa42e3f92e32f1dc5297e3d9864292bf9a420df4f2f3f774c9b7914ff65"
     },
     {
       "path": "delitos/violencia-intrafamiliar.md",
-      "sha256": "50af014cdb14144497b82abb2e02b4661ed0b7d52d31a521ea933e4fdafd2a86"
+      "sha256": "e40ab2bfd5a5713a8e8f14302329258e4dbc7482d8e2fc3535c45498ae1c745e"
     },
     {
       "path": "fuente/hecho.md",
-      "sha256": "5af3c82120d595898218744740aa68fb076b7875f4c1bc418e2a5b045ac35219"
+      "sha256": "ef6f56732b91351eea7fc028da2490c5c19dc108fe795f5341e2758f3212d72a"
     },
     {
       "path": "index.md",
@@ -162,42 +162,42 @@
     },
     {
       "path": "tematicas/control-de-armas-sustancias-y-capturas.md",
-      "sha256": "db0a7d688f0ea9f9bc1f7eaf9229ad3e66228065f48f65af79f785326e2e85e7"
+      "sha256": "3b5e52798528ee6dfe4e41594a7bd89798847095a628939f827b8b305942bec3"
     },
     {
       "path": "tematicas/delitos-contra-bienes-y-recursos.md",
-      "sha256": "6d6ad468430f161d18beb639f1518501724ca641a87d38a3264d61146935e168"
+      "sha256": "37f10727aa9282822b9218924e16f546c4d168abd21d47fcf5787f7a6560161b"
     },
     {
       "path": "tematicas/delitos-contra-la-vida-e-integridad.md",
-      "sha256": "793638c0cefb1f2558143270f235330e3706217b98108268a9031b0dff0d137f"
+      "sha256": "f8f441da710e6f08efd10632208a022e7cf44ac39a66b27d053c4a849420a92e"
     },
     {
       "path": "tematicas/delitos-informaticos-y-propiedad-intelectual.md",
-      "sha256": "c2852968347ceff4802c513c82f1435bd3b297d9d379349a44c6c5d4de292caf"
+      "sha256": "01714ed31144dfe6b06175f87407ab8a283b6f299fff4880cd2cfa831d8982c6"
     },
     {
       "path": "tematicas/gestion-y-funcion-publica.md",
-      "sha256": "f031c92dc02d83e168563774c88f3fe15d8052d9746e36576d5390ae2c50016e"
+      "sha256": "354b8b296f6c4f0f8665be079ce6c5a846a11a257d4485c4fe18114f84176c5f"
     },
     {
       "path": "tematicas/libertad-movilidad-humana-y-secuestros.md",
-      "sha256": "71853dde7506ccf2ec9eda76c389a0daa994d97450502ac0133f14011747d387"
+      "sha256": "06d922441f3b8970865d5a9bd0307d5f41800119166ebd51ac2a5b58602489f2"
     },
     {
       "path": "tematicas/modalidades-de-hurtos.md",
-      "sha256": "baaf8cb44f9bf8a0b1ecf79230caab7735dadf7f07479e7afc1070bdbad326cb"
+      "sha256": "feed5b5c23bee0d4d30615e653e3d93e3f2cc4ae85b6906ff6aa5a768e42a8e2"
     },
     {
       "path": "tematicas/proteccion-ambiental-y-animal.md",
-      "sha256": "480c5026b3de119b8c4360f47461d999fc7fca880f5bdee1ebc8cc3fe9e73036"
+      "sha256": "64a1d1a59f11af8b74c9f8e556c15def0a1c95ef3488d96663923967ffefaf56"
     },
     {
       "path": "tematicas/vehiculos-y-transito.md",
-      "sha256": "3370920ebc4cae1f47a5e4821a5e14e86408d01acedd282afaf2bdbcdea11a23"
+      "sha256": "c51cfab31fea271f7baa32bb16c3dade636cc097a57412b706a1e910a14e7664"
     }
   ],
-  "issued_at": "2026-11-28T16:19:54Z",
+  "issued_at": "2026-12-04T18:40:36Z",
   "okf_version": "0.3",
   "provenance": {
     "issuer": "indecol.local",
@@ -209,6 +209,6 @@
     "alg": "Ed25519",
     "canonicalization": "json-sorted-compact",
     "key_id": "ed25519-cd98c736a492",
-    "sig": "civroJt_m1Twpte1LK4dxMi_0A8hHcGmbmeli9RQils10g9eMeN0855t4wdgeH1qSgKanVK1q_s9usm0aG2WAA"
+    "sig": "DmB-A9B__do8M7WdVX5pahzxZceUHXFIJuENi3ejiCZ-43eSvvnoG7WUbDr-kTXuwQowhEqrMEPAMT81pG6mBQ"
   }
 }

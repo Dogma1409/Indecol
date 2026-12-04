@@ -1943,10 +1943,10 @@ const INTRO={desde:CATALOGO.years[0]||2020,total:CATALOGO.totalCases};
 
   Pintar.detalle = (respuesta) => {
     const partes = [];
-    if (respuesta.sql && respuesta.sql !== "catálogo") {
+    if (respuesta.sql) {
       partes.push(`<div class="chat-meta"><b>Consulta</b><code>${esc(respuesta.sql)}</code></div>`);
-    } else if (respuesta.sql === "catálogo") {
-      partes.push(`<div class="chat-meta">Respondido con el catálogo OKF, sin consultar la base.</div>`);
+    } else if (respuesta.origen === "conversacion") {
+      partes.push(`<div class="chat-meta">Respuesta conversacional, sin consultar la base.</div>`);
     }
     if (respuesta.conceptos_okf && respuesta.conceptos_okf.length) {
       partes.push(`<div class="chat-meta"><b>Conceptos</b> ${esc(respuesta.conceptos_okf.join(", "))}</div>`);

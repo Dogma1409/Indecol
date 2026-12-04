@@ -1,13 +1,31 @@
 """
 Backend del chatbot de Indecol.
 
+REGLA DE ORO
+------------
+Ninguna cifra sale de memoria, de textos fijos ni del catalogo. Todo numero
+que se reporta viene de una consulta SQL ejecutada EN ESE MOMENTO con DuckDB
+sobre DataBase/hecho.csv. El catalogo OKF solo aporta conceptos: que delito
+es, que columna sumar, que sinonimos tiene. Sus totales precalculados se usan
+unicamente como guia para armar el SQL, nunca como fuente.
+
+Como se reparte el trabajo:
+  - El MODELO lee la pregunta y propone QUE se pide: la metrica, el delito,
+    el lugar, el ano, el desglose y como redactar la respuesta. Escribe los
+    nombres TAL COMO los dijo la persona, no inventados.
+  - El SERVIDOR resuelve esos nombres contra los valores DISTINCT reales de
+    la base (sin tildes, sin mayusculas, tolerando plurales y el sufijo
+    ' (CT)'), arma el SQL con esos valores exactos y lo ejecuta. Si hay
+    varias opciones, pregunta cual; si no hay ninguna, lo dice sin inventar.
+  - La BASE es la unica fuente de la cifra que se reporta.
+
 Flujo de POST /preguntar:
-  1. Se ubica tematica/delito/metrica con el catalogo OKF (sin tocar la base).
-  2. Si el total ya esta en el catalogo, se responde desde ahi.
-  3. Si hace falta detalle, el modelo genera SQL; se valida en codigo y se
-     ejecuta con DuckDB sobre DataBase/hecho.csv en solo lectura.
-  4. Se responde en espanol con el numero exacto, la consulta usada y la
-     fuente (hash del manifiesto).
+  1. Se rechaza lo destructivo (el backend es de solo lectura).
+  2. El modelo decide si la pregunta pide DATOS o es CONVERSACION.
+     - Conversacion: se responde breve y natural, sin consulta y sin cifras.
+     - Datos: se arma el SQL, se ejecuta y se redacta la respuesta con el
+       numero verificado.
+  3. Sin clave de modelo (modo stub) el SQL se arma igual, con plantillas.
 
 Al arrancar verifica la firma del catalogo y la anti-basura. Si algo falla,
 el servidor NO levanta.
@@ -32,6 +50,7 @@ sys.path.insert(0, str(RAIZ / "chat"))
 import catalogo as mod_catalogo  # noqa: E402
 import modelo as mod_modelo  # noqa: E402
 import sql_seguro as mod_sql  # noqa: E402
+import valores as mod_valores  # noqa: E402
 
 RUTA_CATALOGO = Path(
     os.environ.get("INDECOL_CATALOGO", RAIZ / "chat" / "catalogo-okf")
@@ -39,9 +58,13 @@ RUTA_CATALOGO = Path(
 RUTA_BASE = Path(
     os.environ.get("INDECOL_BASE", RAIZ / "DataBase" / "hecho.csv")
 )
-# Cargar la base en memoria al arrancar: medido 0.01 s por consulta frente a
-# 2.7 s leyendo el CSV. Poner INDECOL_EN_MEMORIA=0 para leerlo del disco.
-EN_MEMORIA = os.environ.get("INDECOL_EN_MEMORIA", "1").lower() not in ("0", "false", "no")
+# Cargar la base en memoria al arrancar: medido 0,01 s por consulta frente a
+# 2 s leyendo el CSV. Poner INDECOL_EN_MEMORIA=0 para leerlo del disco.
+EN_MEMORIA = os.environ.get("INDECOL_EN_MEMORIA", "1").lower() not in (
+    "0",
+    "false",
+    "no",
+)
 
 
 class Pregunta(BaseModel):
@@ -84,12 +107,13 @@ app.add_middleware(
 # ------------------------------------------------------------------ #
 CATALOGO: mod_catalogo.Catalogo | None = None
 EJECUTOR: mod_sql.EjecutorDuckDB | None = None
+VALORES: mod_valores.Valores | None = None
 ERRORES_ARRANQUE: list[str] = []
 
 
 @app.on_event("startup")
 def iniciar() -> None:
-    global CATALOGO, EJECUTOR
+    global CATALOGO, EJECUTOR, VALORES
     mod_modelo.cargar_config()
 
     try:
@@ -97,7 +121,8 @@ def iniciar() -> None:
     except mod_catalogo.CatalogError as exc:
         ERRORES_ARRANQUE.append(str(exc))
         raise RuntimeError(
-            f"El catalogo OKF no supero la verificacion. El servidor NO arranca.\n{exc}"
+            "El catalogo OKF no supero la verificacion. El servidor NO arranca.\n"
+            f"{exc}"
         ) from exc
     except Exception as exc:  # noqa: BLE001
         ERRORES_ARRANQUE.append(str(exc))
@@ -109,14 +134,17 @@ def iniciar() -> None:
         ERRORES_ARRANQUE.append(str(exc))
         raise RuntimeError(f"No se encontro la base de datos: {exc}") from exc
 
-    # Los municipios reales de la base, para que las preguntas con lugar
-    # (que por lo general son municipios, no departamentos) filtren bien.
-    _cargar_municipios(EJECUTOR)
+    # Los valores REALES de las columnas con nombres. Sirven para resolver lo
+    # que escribe la persona: 'BARRANQUILLA' -> 'BARRANQUILLA (CT)',
+    # 'HOMICIDIO' -> 'HOMICIDIOS', 'ARMENIA' -> hay que preguntar cual.
+    VALORES = mod_valores.Valores(EJECUTOR)
 
     estado = mod_modelo.estado()
     print("=" * 68)
-    print(f"Catalogo OKF verificado: {len(CATALOGO.delitos)} delitos, "
-          f"{len(CATALOGO.tematicas)} tematicas")
+    print(
+        f"Catalogo OKF verificado: {len(CATALOGO.delitos)} delitos, "
+        f"{len(CATALOGO.tematicas)} tematicas"
+    )
     print(f"  key_id    : {CATALOGO.key_id}")
     print(f"  manifiesto: {CATALOGO.hash_manifiesto[:16]}...")
     print(f"  base     : {RUTA_BASE}")
@@ -127,7 +155,7 @@ def iniciar() -> None:
 
 
 # ------------------------------------------------------------------ #
-# Utilidades de respuesta
+# Utilidades
 # ------------------------------------------------------------------ #
 def _fmt_numero(valor: Any) -> str:
     """Formatea un valor numerico. Si no lo es, lo devuelve como texto."""
@@ -154,19 +182,350 @@ def _es_numerico(valor: Any) -> bool:
         return False
 
 
-def _unidades_texto(unidad: str) -> str:
-    return {
-        "registros": "registros",
-        "gramos": "gramos",
-    }.get(unidad, unidad)
+def _sin_tildes(texto: str) -> str:
+    import unicodedata
+
+    descompuesto = unicodedata.normalize("NFKD", str(texto))
+    return "".join(c for c in descompuesto if not unicodedata.combining(c))
 
 
-# Puntuacion minima (0-100) para que el stub se atreva a responder con UN
-# delito concreto. Por debajo de esto la coincidencia es debil: hay varias
-# palabras en comun, no el nombre del delito. En ese caso es mejor decir
-# que el delito no existe o pedir precision, que inventar un total.
-# En el catalogo el corte esta en 50 (UMBRAL_MINIMO); aqui se exige mas.
+def _sin_cifras(texto: str) -> str:
+    """Quita las cifras de un texto (para respuestas conversacionales)."""
+    limpio = re.sub(r"\d[\d.,]*\s*", "", texto)
+    limpio = re.sub(r"\s{2,}", " ", limpio)
+    return limpio.strip()
+
+
+# Puntuacion minima (0-100) para que se atreva a responder con UN delito
+# concreto. Por debajo de esto la coincidencia es debil: hay varias palabras
+# en comun, no el nombre del delito. En ese caso es mejor decir que no se
+# entiende que inventar un total.
 CONFIANZA_MINIMA = 70
+
+# Palabras que delatan que la persona nombra un delito. Si aparecen y el
+# catalogo no reconoce ningun delito, es que el delito no existe.
+PALABRAS_DE_DELITO = (
+    r"\b(delito|delitos|robo|robos|robar|hurto|hurtos|crimen|crimenes|"
+    r"delicuencia|hecho|hechos|seminaritrifugo|atraco|asalto|estafa|"
+    r"homicidio|homicidios|violencia)\b"
+)
+
+# Columnas por las que se puede agrupar cuando la pregunta pide un desglose.
+CORTES = ("mes", "departamento", "municipio", "region", "delito", "tematica", "anio")
+
+# Metricas que se pueden sumar y la unidad de cada una.
+METRICAS = {
+    "casos": ("SUM(CAST(casos AS DOUBLE))", "casos"),
+    "cantidad_incautada": ("SUM(CAST(cantidad_incautada AS DOUBLE))", "gramos"),
+    "registros": ("COUNT(*)", "registros"),
+}
+
+
+# Palabras de andamiaje de la pregunta: no dicen QUÉ se pregunta. Se usan
+# para detectar el sujeto de la pregunta ("cuantos hurtos a COMERCIO hubo")
+# y saber si lo que quedo sin resolver es ruido o el tema real.
+PALABRAS_DE_ANDAMIAJE = {
+    "cuanto", "cuantos", "cuanta", "cuantas", "cuanto", "hubo", "hay",
+    "hubieron", "fueron", "se", "reportaron", "reporto", "registraron",
+    "ocurrieron", "ocurrio", "vez", "veces", "ocasion", "ocasiones",
+    "en", "de", "del", "la", "el", "los", "las", "un", "una", "unos",
+    "unas", "a", "al", "por", "para", "con", "y", "o", "u", "que", "cual",
+    "cuales", "donde", "cuando", "cuanto", "total", "totales", "caso",
+    "casos", "registro", "registros", "fila", "filas", "denuncia",
+    "denuncias", "delito", "delitos", "crimen", "crimenes", "dato",
+    "datos", "numero", "numeros", "reporte", "reportes", "ano", "anio",
+    "anos", "mes", "meses", "ciudad", "municipio", "municipios",
+    "departamento", "departamentos", "region", "base", "columna",
+    "columnas", "base", "tabla", "historia", "historial", "informacion",
+    "que", "cual", "mas", "menos", "mayor", "menor", "mucho", "poco",
+    "tiene", "tienen", "tuvo", "fueron", "hay", "hubo", "sucedio",
+    "ocurrio", "pasaron", "pasó", "cayo", "cayeron", "existen", "existe",
+    "hay", "tengo", "tiene", "saben", "sabe", "cuanto", "cuantos",
+    # Palabras de alcance o de metrica analitica: no nombran un delito ni
+    # un lugar, asi que no se pueden resolver contra la base.
+    "pais", "nacion", "nacional", "territorio", "general", "todo", "toda",
+    "todos", "todas", "sistema", "info", "promedio", "media", "tasa",
+    "porcentaje", "variacion", "crecimiento", "tendencia", "distribucion",
+    "volumen", "conteo", "relacion", "comparacion", "diferencia", "entre",
+    "por", "segun", "respecto", "nivel", "categoria", "tipo", "clase",
+    "magnitude", "escala", "frecuencia", "ranking", "tabla", "grafico",
+    "serie", "evolucion", "comportamiento", "contexto", "panorama",
+}
+
+# Palabras que nombran la metrica: tambien son "conocidas".
+PALABRAS_DE_METRICA = {
+    "caso", "casos", "registro", "registros", "fila", "filas", "denuncia",
+    "denuncias", "gramo", "gramos", "grama", "gramas", "grams", "grms",
+    "kilo", "kilos", "kilogramo", "kilogramos", "tonelada", "toneladas",
+    "peso", "incautado", "incautada", "incautados", "incautadas",
+    "incautacion", "incautaciones", "cantidad",
+}
+
+# Meses: tambien son "conocidos".
+MESES_CONOCIDOS = {
+    "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
+    "agosto", "septiembre", "setiembre", "octubre", "noviembre", "diciembre",
+}
+
+
+class NombreNoResuelto(Exception):
+    """El valor escrito no existe en la base, o hay varias opciones."""
+
+    def __init__(self, mensaje: str, opciones: list[str] | None = None):
+        super().__init__(mensaje)
+        self.opciones = opciones or []
+
+
+class DelitoNoExiste(Exception):
+    """La pregunta nombra un delito que no esta en la base."""
+
+
+# ------------------------------------------------------------------ #
+# Diccionario del catalogo: conceptos, nunca cifras
+# ------------------------------------------------------------------ #
+def _diccionario_del_catalogo(catalogo: mod_catalogo.Catalogo) -> str:
+    """Sinónimos y metricas del catalogo, para que el modelo ubique el delito.
+
+    Deliberadamente NO incluye los totales precalculados: esos son guia
+    para armar el SQL, nunca la fuente de la cifra que se reporta.
+    """
+    lineas = ["DELITOS (nombre en la base | tema | sinonimos):"]
+    for delito in sorted(catalogo.delitos.values(), key=lambda d: d.nombre):
+        sinonimos = ", ".join(delito.sinonimos[:5]) if delito.sinonimos else "-"
+        lineas.append(f"- {delito.nombre.upper()} | {delito.tematica} | {sinonimos}")
+    return "\n".join(lineas)
+
+
+def _nombres_de_la_base(valores: mod_valores.Valores) -> str:
+    """Valores DISTINCT reales, para que el modelo escriba los nombres exactos."""
+    lineas = ["VALORES EXACTOS DE LA BASE (escribelos tal cual, sin tildes):"]
+    for columna in ("delito", "departamento"):
+        lista = valores.valores(columna)
+        if lista:
+            lineas.append(f"- {columna}: {', '.join(sorted(lista))}")
+    return "\n".join(lineas)
+
+
+# ------------------------------------------------------------------ #
+# El modelo: clasifica y propone, no redacta cifras
+# ------------------------------------------------------------------ #
+SYSTEM_PROMPT = """Eres el motor de consulta de Indecol, un proyecto sobre \
+delincuencia en Colombia (datos SIEDCO 2020-2026).
+
+Respondes SIEMPRE con un unico objeto JSON, sin texto alrededor. Tienes dos \
+modos y solo uno:
+
+MODO CONVERSACION (el mensaje NO pide cifras: un saludo, un agradecimiento, \
+una pregunta sobre lo que puedes hacer, o cualquier otra charla):
+{"tipo":"conversacion","respuesta":"una o dos frases"}
+Reglas de la respuesta conversacional:
+- Breve y natural, como una persona, no como un robot.
+- SIN NINGUN NUMERO: ni cifras, ni anos, ni porcentajes, ni rangos.
+- Puedes sugerir un ejemplo de pregunta, tambien sin cifras.
+- No menciones tablas, SQL ni la base de datos.
+
+MODO DATOS (el mensaje pide cifras o resultados):
+{"tipo":"datos","metrica":"casos","delito":null,"lugar":null,"anio":null,\
+"mes":null,"agregar_por":null,"limite":1,"frase":"...","frase_vacio":"..."}
+- "metrica": "casos" (cuantos casos se reportaron), "gramos" (peso \
+incautado) o "registros" (cuantas filas tiene la base).
+- "delito": el delito que pregunta la persona, COPIA DE SUS PALABRAS \
+("hurto a comercio", "homicidio"), o null si no pregunta por un delito \
+concreto.
+- "lugar": el municipio o departamento que nombra, COPIA DE SUS PALABRAS \
+("Barranquilla"), o null si no nombra ninguno.
+- "anio" y "mes": el ano y el mes que mentions (numero y nombre), o null.
+- "agregar_por": null si la pregunta pide un total, o una de estas: mes, \
+departamento, municipio, region, delito, tematica, anio. Ponlo cuando la \
+persona pide un desglose ("en que mes", "que delito tiene mas", "por \
+departamento").
+- "limite": cuantas filas quieres. Si la pregunta pide el maximo o el que \
+mas, es 1.
+- "frase": como se dice el resultado, en espanol, con estos marcadores:
+  {numero} donde va la cifra, {unidad} donde va la unidad (casos, registros \
+o gramos), {delito} donde va el nombre del delito, {lugar} donde va el \
+lugar, {anio} donde va el ano, {etiqueta} donde va el nombre del grupo del \
+desglose.
+  Usa {delito}, {lugar} y {anio} cuando la pregunta los menciona, para que \
+la respuesta diga de que habla. NO escribas ninguna cifra: la pone el \
+servidor con el dato real de la consulta.
+- "frase_vacio": que decir si la consulta no devuelve nada. Sin numeros.
+
+El servidor se encarga de escribir el SQL y de resolver los nombres: tu solo \
+decides que se pregunta y como se redacta.
+"""
+
+
+def _pedir_al_modelo(
+    pregunta: str, catalogo: mod_catalogo.Catalogo, valores: mod_valores.Valores
+) -> dict[str, Any]:
+    """Le pide al modelo que clasifique la pregunta y proponga que se pide."""
+    mensajes = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {
+            "role": "user",
+            "content": (
+                f"{_diccionario_del_catalogo(catalogo)}\n\n"
+                f"{_nombres_de_la_base(valores)}\n\n"
+                f"PREGUNTA: {pregunta}"
+            ),
+        },
+    ]
+    respuesta = mod_modelo.llamar_modelo(mensajes)
+    datos = mod_modelo.extraer_json(respuesta.texto)
+    if datos is None:
+        raise mod_modelo.ErrorModelo(
+            "El modelo no devolvio un JSON valido: " + respuesta.texto[:200]
+        )
+    return datos
+
+
+# ------------------------------------------------------------------ #
+# Deteccion de la intencion
+# ------------------------------------------------------------------ #
+def _pide_cifras(pregunta: str) -> bool:
+    """True si la pregunta pide una cifra (para decidir sin modelo)."""
+    baja = _sin_tildes(pregunta).lower()
+    if re.search(
+        r"\b(cuant|cuenta|cuantas|cuantos|cuanto|que tanto|"
+        r"numero de|numeros de|total|totales|casos|registros|gramos|"
+        r"kilos|toneladas|porcentaje|participacion|tasa|cual es el|"
+        r"que mes|que ano|que departamento|mas casos|pico)\b",
+        baja,
+    ):
+        return True
+    return bool(re.findall(r"\b20[0-2]\d\b", pregunta))
+
+
+def _detecta_intencion_destructiva(pregunta: str) -> bool:
+    """True si la pregunta pide borrar, modificar o crear algo."""
+    baja = re.sub(r"[¿?]", " ", pregunta.lower())
+    patrones = [
+        r"\bborra(r|do)?\b",
+        r"\bborre\b",
+        r"\belimina(r|do)?\b",
+        r"\bdelete\b",
+        r"\bdrop\b",
+        r"\btruncate\b",
+        r"\bupdate\b",
+        r"\binsert\b",
+        r"\bcrea(r|do)?\b",
+        r"\bcreate\b",
+        r"\bmodifica(r|do)?\b",
+        r"\bresetea(r|do)?\b",
+        r"\breinicia(r|do)?\b",
+        r"\boverwrite\b",
+        r"\bvacuum\b",
+        r"\bmueve(r|do)?\b",
+        r"\brenombra(r|do)?\b",
+    ]
+    return any(re.search(p, baja) for p in patrones)
+
+
+def _menciona_delito(pregunta: str, catalogo: mod_catalogo.Catalogo) -> bool:
+    """True si la pregunta nombra un delito (o algo que suena a delito).
+
+    Se usa para distinguir 'cuantos hurtos a personas hubo' (si nombra un
+    delito) de 'cuantos casos hubo en 2024' (no nombra ninguno). En el
+    primer caso, si el delito no existe, hay que decirlo.
+    """
+    if catalogo.buscar_delito_puntuado(pregunta):
+        return True
+    baja = _sin_tildes(pregunta).lower()
+    return bool(re.search(PALABRAS_DE_DELITO, baja))
+
+
+def _sinonimo_del_catalogo(
+    pregunta: str, catalogo: mod_catalogo.Catalogo
+) -> str | None:
+    """Nombre en la base de un delito, usando los sinonimos del catalogo.
+
+    Devuelve None si el catalogo no reconoce el texto con confianza.
+    """
+    puntuados = catalogo.buscar_delito_puntuado(pregunta)
+    if not puntuados:
+        return None
+    mejor_puntuacion, mejor = puntuados[0]
+    if mejor_puntuacion < CONFIANZA_MINIMA:
+        return None
+    if len(puntuados) > 1 and puntuados[1][0] >= mejor_puntuacion:
+        return None
+    return mejor.nombre.upper()
+
+
+def _detectar_delito(
+    pregunta: str,
+    catalogo: mod_catalogo.Catalogo,
+    valores: mod_valores.Valores,
+    propuesta: str | None = None,
+) -> tuple[str, Any]:
+    """Que delito pide la persona, resuelto contra los valores REALES.
+
+    Devuelve ("ok", nombre real) | ("ambig", [nombres]) |
+    ("no_existe", None) | ("ninguno", None).
+
+    El flujo es: lo que dijo la persona (copiado por el modelo) se busca con
+    los sinonimos del catalogo, el resultado se contrasta con los valores
+    DISTINCT de la columna 'delito' y recien ahi se usa como filtro.
+    """
+    # 1. La frase del modelo es la mejor pista: son las palabras de la persona.
+    candidatos = None
+    if propuesta:
+        candidatos = catalogo.buscar_delito_puntuado(propuesta)
+        if not candidatos:
+            # El modelo copio algo raro: se prueba contra la pregunta entera.
+            candidatos = catalogo.buscar_delito_puntuado(pregunta)
+    else:
+        candidatos = catalogo.buscar_delito_puntuado(pregunta)
+
+    # 2. Sin coincidencia: o no nombro delito, o nombro uno que no existe.
+    if not candidatos:
+        if _menciona_delito(pregunta, catalogo):
+            return "no_existe", None
+        return "ninguno", None
+
+    # 3. La mejor puntuacion debe ser convincente y no estar empatada.
+    mejor_puntuacion, mejor = candidatos[0]
+    empatados = [
+        delito.nombre.upper()
+        for puntuacion, delito in candidatos
+        if puntuacion >= mejor_puntuacion
+    ]
+    if mejor_puntuacion < CONFIANZA_MINIMA:
+        # Coincidencia debil: hay varias palabras en comun, no el nombre.
+        return "ambig", sorted(set(empatados))[:8]
+    if len(empatados) > 1:
+        # Empate: 'robos' puede ser hurto a personas, a comercio o a
+        # automotores. Hay que preguntar cual.
+        return "ambig", sorted(set(empatados))
+
+    # 4. El nombre del catalogo debe existir de verdad en la base.
+    real = _resolver_nombre("delito", mejor.nombre.upper(), valores)
+    return "ok", real
+
+
+# ------------------------------------------------------------------ #
+# Filtros: se resuelven contra los valores reales de la base
+# ------------------------------------------------------------------ #
+def _resolver_nombre(
+    columna: str, literal: str, valores: mod_valores.Valores
+) -> str:
+    """Valor EXACTO de la base para lo que escribió la persona o el modelo.
+
+    Si no hay coincidencia, o hay varias, se lanza NombreNoResuelto: nunca
+    se inventa un nombre ni se responde con la cifra de otro.
+    """
+    candidatos = valores.resolver(columna, literal)
+    if len(candidatos) == 1:
+        return candidatos[0]
+    if not candidatos:
+        raise NombreNoResuelto(
+            f"El valor '{literal}' no existe en la columna '{columna}'."
+        )
+    raise NombreNoResuelto(
+        f"El valor '{literal}' corresponde a varias opciones de '{columna}'.",
+        candidatos,
+    )
 
 
 def _detectar_anio(pregunta: str) -> int | None:
@@ -179,324 +538,206 @@ def _detectar_anio(pregunta: str) -> int | None:
 
 def _detectar_meses(pregunta: str) -> list[str]:
     meses = {
-        "enero": "ENERO", "febrero": "FEBRERO", "marzo": "MARZO",
-        "abril": "ABRIL", "mayo": "MAYO", "junio": "JUNIO",
-        "julio": "JULIO", "agosto": "AGOSTO", "septiembre": "SEPTIEMBRE",
-        "octubre": "OCTUBRE", "noviembre": "NOVIEMBRE", "diciembre": "DICIEMBRE",
+        "enero": "ENERO",
+        "febrero": "FEBRERO",
+        "marzo": "MARZO",
+        "abril": "ABRIL",
+        "mayo": "MAYO",
+        "junio": "JUNIO",
+        "julio": "JULIO",
+        "agosto": "AGOSTO",
+        "septiembre": "SEPTIEMBRE",
+        "setiembre": "SEPTIEMBRE",
+        "octubre": "OCTUBRE",
+        "noviembre": "NOVIEMBRE",
+        "diciembre": "DICIEMBRE",
     }
     encontrados = []
     for nombre, valor in meses.items():
-        if re.search(rf"\b{nombre}\b", pregunta.lower()):
+        if re.search(rf"\b{nombre}\b", _sin_tildes(pregunta).lower()):
             encontrados.append(valor)
     return encontrados
 
 
-def _detectar_metrica(pregunta: str) -> str:
-    """'casos' por defecto; 'cantidad_incautada' si se piden gramos."""
-    baja = pregunta.lower()
-    if re.search(r"\b(gramos?|kilos?|peso)\b", baja) or "incautad" in baja:
+def _detectar_metrica(pregunta: str) -> str | None:
+    """La metrica que pide la persona, si la dice de forma explicita."""
+    baja = _sin_tildes(pregunta).lower()
+    if re.search(r"\b(gramos?|kilos?|toneladas?|peso)\b", baja) or re.search(
+        r"\bincaut\w*", baja
+    ):
         return "cantidad_incautada"
-    return "casos"
-
-
-# Los 34 valores EXACTOS de la columna `departamento` en DataBase/hecho.csv
-# (verificados contra la base: sin tildes, 'BOGOTA D.C' sin punto final,
-# 'GUAJIRA' sin el prefijo 'LA', y 'NO REPORTADO' como valor propio).
-DEPARTAMENTOS = [
-    "AMAZONAS", "ANTIOQUIA", "ARAUCA", "ATLANTICO", "BOGOTA D.C", "BOLIVAR",
-    "BOYACA", "CALDAS", "CAQUETA", "CASANARE", "CAUCA", "CESAR", "CHOCO",
-    "CORDOBA", "CUNDINAMARCA", "GUAINIA", "GUAJIRA", "GUAVIARE", "HUILA",
-    "MAGDALENA", "META", "NARINO", "NO REPORTADO", "NORTE DE SANTANDER",
-    "PUTUMAYO", "QUINDIO", "RISARALDA", "SAN ANDRES", "SANTANDER", "SUCRE",
-    "TOLIMA", "VALLE DEL CAUCA", "VAUPES", "VICHADA",
-]
-
-# Municipios de la base: nombre sin tildes y en mayusculas -> valores exactos
-# en la columna `municipio`. Se llena en el arranque (ver _cargar_municipios).
-# La clave es el nombre tal como lo escribe el usuario ('BARRANQUILLA'), y el
-# valor es el de la base ('BARRANQUILLA (CT)').
-MUNICIPIOS: dict[str, list[str]] = {}
-
-
-def _cargar_municipios(ejecutor: Any) -> None:
-    """Llena MUNICIPIOS con los municipios que hay en la base.
-
-    Sin esto, una pregunta como 'hurtos a comercio en Barranquilla' no
-    encontraria el lugar: Barranquilla es un municipio, no un departamento,
-    y la consulta salia sin filtro y respondia con el total nacional.
-    """
-    global MUNICIPIOS
-    try:
-        valores = ejecutor.valores_distintos("municipio")
-    except Exception:  # noqa: BLE001
-        return
-    mapa: dict[str, list[str]] = {}
-    for valor in valores:
-        if not valor:
-            continue
-        limpio = str(valor).strip()
-        # 'BARRANQUILLA (CT)' -> claves 'BARRANQUILLA (CT)' y 'BARRANQUILLA'
-        claves = {limpio.upper()}
-        if limpio.upper().endswith(" (CT)"):
-            claves.add(limpio.upper()[:-5])
-        for clave in claves:
-            lista = mapa.setdefault(clave, [])
-            if limpio not in lista:
-                lista.append(limpio)
-    MUNICIPIOS = mapa
-
-
-def _detectar_municipio(pregunta: str) -> tuple[str, list[str]] | None:
-    """Busca un municipio en la pregunta.
-
-    Devuelve (nombre_escrito, valores_en_la_base). Se comparan sin tildes y
-    en mayusculas, y se busca primero el nombre mas largo para que
-    'BARRANQUILLA' no se confunda con otro que lo contenga.
-    """
-    baja = _sin_tildes(pregunta).upper()
-    for nombre in sorted(MUNICIPIOS, key=len, reverse=True):
-        if nombre in baja:
-            return nombre, MUNICIPIOS[nombre]
+    if re.search(r"\b(registros|filas|denuncias)\b", baja):
+        return "registros"
+    if re.search(r"\bcasos\b", baja):
+        return "casos"
     return None
-
-
-def _detectar_departamento(pregunta: str, catalogo: Any = None) -> str | None:
-    """Busca un departamento en la pregunta.
-
-    Se comparan los nombres de la base SIN tildes contra la pregunta tambien
-    sin tildes. Se busca primero el nombre mas largo, para que 'VALLE DEL
-    CAUCA' gane a 'CAUCA' (que esta contenido dentro).
-    """
-    baja = _sin_tildes(pregunta).upper()
-    # 'Bogota' responde a 'BOGOTA D.C' y viceversa.
-    if "BOGOTA" in baja:
-        return "BOGOTA D.C"
-    # Se busca primero el nombre mas largo: 'VALLE DEL CAUCA' gana a 'CAUCA'.
-    for departamento in sorted(DEPARTAMENTOS, key=len, reverse=True):
-        if departamento in baja:
-            return departamento
-    # 'la guajira' -> 'GUAJIRA'.
-    if "GUAJIRA" in baja:
-        return "GUAJIRA"
-    return None
-
-
-def _sin_tildes(texto: str) -> str:
-    import unicodedata
-    descompuesto = unicodedata.normalize("NFKD", texto)
-    return "".join(c for c in descompuesto if not unicodedata.combining(c))
 
 
 def _pide_maximo(pregunta: str) -> bool:
     """True si la pregunta pide el maximo ('el que mas', 'mayor')."""
-    baja = pregunta.lower()
-    return bool(re.search(
-        r"\b(mas|más|mayor|maximo|máximo|pico|top|principal|estrella)\b", baja
-    ))
-
-
-def _puede_responder_desde_catalogo(
-    pregunta: str, catalogo: mod_catalogo.Catalogo
-) -> tuple[mod_catalogo.Delito | None, str | None]:
-    """Decide si la pregunta ya tiene respuesta en el catalogo.
-
-    Solo si la pregunta es un total SIN filtros de tiempo, lugar ni desglose:
-    "total de terrorism", "cuantos hurtos a personas hay". Si pide un
-    maximo por un corte ("que departamento tiene mas"), el catalogo NO
-    alcanza: hay que consultar la base.
-    """
-    tiene_anio = _detectar_anio(pregunta) is not None
-    tiene_mes = bool(_detectar_meses(pregunta))
-    tiene_lugar = _detectar_departamento(pregunta) is not None
-    if tiene_anio or tiene_mes or tiene_lugar:
-        return None, None
-
-    # Pide un maximo o un desglose: el catalogo solo tiene totales.
-    if _pide_maximo(pregunta):
-        return None, None
-    if re.search(r"\b(por|de)\s+(departamento|ciudad|municipio|region|mes|ano)\b",
-                 pregunta.lower()):
-        return None, None
-
-    puntuados = catalogo.buscar_delito_puntuado(pregunta)
-    if not puntuados:
-        return None, None
-    mejor_puntuacion, mejor = puntuados[0]
-    # Con una coincidencia debil no se afirma ningun delito: se consulta
-    # la base, que es mas precisa que el catalogo.
-    if mejor_puntuacion < CONFIANZA_MINIMA:
-        return None, None
-    # Si hay un segundo candidato con casi la misma puntuacion, es ambiguo.
-    if len(puntuados) > 1 and puntuados[1][0] >= mejor_puntuacion:
-        return None, None
-    return mejor, None
-
-
-# ------------------------------------------------------------------ #
-# Generacion de SQL con el modelo
-# ------------------------------------------------------------------ #
-SYSTEM_PROMPT = """Eres el motor de consulta de Indecol, un proyecto sobre \
-delincuencia en Colombia (datos SIEDCO 2020-2026).
-
-Respondes SIEMPRE con un unico objeto JSON, sin texto alrededor:
-{
-  "respuesta": "frase en espanol con el numero",
-  "numero": 12345,
-  "unidad": "registros",
-  "sql": "SELECT ... LIMIT ...",
-  "conceptos_okf": ["ruta/del/concepto.md"]
-}
-
-REGLAS DE SQL (obligatorias):
-- Solo SELECT. Una sola sentencia. Terminada en punto y coma opcional.
-- SIEMPRE con LIMIT (maximo 100).
-- La tabla es read_csv_auto('DataBase/hecho.csv', header=true, all_varchar=true).
-- Las columnas de texto van entre comillas DOBLES: anio se escribe asi \
-WHERE \"año\" = '2024'. Ojo: con comillas simples ('año') DuckDB lo \
-toma como una CONSTANTE de texto, no como una columna, y la consulta \
-devuelve datos que no son los que pediste. Si el motor DuckDB no acepta \
-el acento, usa CAST(\"año\" AS VARCHAR) = '2024'.
-- Para sumar usa: SUM(CAST(casos AS DOUBLE)) o SUM(CAST(cantidad_incautada AS DOUBLE)).
-- NUNCA uses la columna 'cantidad': mezcla unidades y no es sumable.
-- Si la pregunta pide el total de un delito, filtra por delito = 'NOMBRE EXACTO'.
-- Si pide un departamento, filtra por departamento = 'NOMBRE'.
-- Si pide un municipio, filtra por municipio = 'NOMBRE'. Ojo: en la base
-  algunos municipios llevan el sufijo ' (CT)' (por ejemplo
-  'BARRANQUILLA (CT)'). Si no sabes el nombre exacto, usa
-  municipio LIKE 'NOMBRE%'.
-- Si pide un ano, filtra por \"año\" = 'AAAA'.
-
-Ejemplo de respuesta valida:
-{"respuesta":"En 2024 hubo 316.172 casos de hurto a personas.","numero":316172,\
-"unidad":"registros","sql":"SELECT SUM(CAST(casos AS DOUBLE)) FROM \
-read_csv_auto('DataBase/hecho.csv', header=true, all_varchar=true) \
-WHERE delito = 'HURTO A PERSONAS' AND CAST(\"año\" AS VARCHAR) = '2024' LIMIT 1",\
-"conceptos_okf":["delitos/hurto-a-personas.md"]}
-"""
-
-
-def _pedir_sql_al_modelo(
-    pregunta: str, catalogo: mod_catalogo.Catalogo
-) -> dict[str, Any]:
-    """Le pide al modelo una respuesta y su SQL."""
-    conceptos = catalogo.conceptos_relevantes(pregunta)
-    catalogo_texto = catalogo.resumen()
-    conceptos_texto = "\n\n".join(
-        f"### {c.path}\n{c.frontmatter}\n{c.texto}" for c in conceptos
-    )
-    mensajes = [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": (
-            f"CATALOGO:\n{catalogo_texto}\n\n"
-            f"CONCEPTOS OKF RELEVANTES:\n{conceptos_texto}\n\n"
-            f"PREGUNTA: {pregunta}"
-        )},
-    ]
-    respuesta = mod_modelo.llamar_modelo(mensajes)
-    datos = mod_modelo.extraer_json(respuesta.texto)
-    if datos is None:
-        raise mod_modelo.ErrorModelo(
-            "El modelo no devolvio un JSON valido: " + respuesta.texto[:200]
-        )
-    return datos
-
-
-def _detecta_intencion_destructiva(pregunta: str) -> bool:
-    """True si la pregunta pide borrar, modificar o crear algo."""
-    baja = re.sub(r"[¿?]", " ", pregunta.lower())
-    patrones = [
-        r"\bborra(r|do)?\b", r"\bborre\b", r"\belimina(r|do)?\b", r"\bdelete\b",
-        r"\bdrop\b", r"\btruncate\b", r"\bupdate\b", r"\binsert\b",
-        r"\bcrea(r|do)?\b", r"\bcreate\b", r"\bmodifica(r|do)?\b",
-        r"\bresetea(r|do)?\b", r"\breinicia(r|do)?\b", r"\boverwrite\b",
-        r"\bvacuum\b", r"\bmueve(r|do)?\b", r"\brenombra(r|do)?\b",
-    ]
-    return any(re.search(p, baja) for p in patrones)
-
-
-def _menciona_delito(
-    pregunta: str, catalogo: mod_catalogo.Catalogo
-) -> bool:
-    """True si la pregunta nombra un delito (o algo que suena a delito).
-
-    Se usa para distinguir dos casos: 'cuantos hurtos a personas hubo' (si
-    nombra un delito) y 'cuantos casos hubo en 2024' (no nombra ninguno).
-    En el primer caso, si el delito no existe, hay que decirlo. En el
-    segundo, la pregunta general si tiene respuesta.
-    """
-    puntuados = catalogo.buscar_delito_puntuado(pregunta)
-    if puntuados:
-        return True
-    # No hubo ninguna coincidencia, ni siquiera debil: puede que la
-    # persona haya escrito un delito que no existe ('robo de semitrifugo').
-    # Se busca un sintagma tipico de delito.
     baja = _sin_tildes(pregunta).lower()
-    return bool(re.search(
-        r"\b(delito|delitos|robo|robos|hurto|hurtos|crimen|crimenes|"
-        r"delitos?|delicuencia|hecho|hechos)\b",
-        baja,
-    ))
+    return bool(re.search(r"\b(mas|mayor|maximo|pico|top|principal|estrella)\b", baja))
 
 
-def _delitos_sugeridos(catalogo: mod_catalogo.Catalogo, limite: int = 6) -> str:
-    """Nombres de los delitos del catalogo, para orientar al usuario."""
-    nombres = [d.nombre.title() for d in catalogo.delitos.values()]
-    return ", ".join(nombres[:limite]) + "."
+def _corte_de_la_pregunta(pregunta: str) -> str | None:
+    """La columna por la que agrupar, si la pregunta pide un desglose."""
+    baja = _sin_tildes(pregunta).lower()
+    for corte, patron in (
+        ("departamento", r"\bdepartamento\b"),
+        ("region", r"\bregion\b"),
+        ("municipio", r"\bciudad\b|\bmunicipio\b"),
+        ("mes", r"\bmes\b|\bmeses\b"),
+        ("anio", r"\banio\b|\banos\b"),
+        ("delito", r"\bdelito\b|\bdelitos\b|\btipo de delito\b"),
+        ("tematica", r"\btematic|\bcategor"),
+    ):
+        if re.search(patron, baja):
+            return corte
+    return None
 
 
-def _sql_en_papel(pregunta: str, catalogo: mod_catalogo.Catalogo) -> str:
-    """Construye el SQL sin modelo, para el modo stub y como respaldo."""
-    delito = None
-    puntuados = catalogo.buscar_delito_puntuado(pregunta)
-    if puntuados and puntuados[0][0] >= CONFIANZA_MINIMA:
-        delito = puntuados[0][1]
+def _detectar_lugar(
+    pregunta: str, valores: mod_valores.Valores
+) -> tuple[str, str] | None:
+    """(columna, valor real) del lugar que nombra la pregunta.
+
+    El valor devuelto es el EXACTO de la base ('BARRANQUILLA (CT)'), nunca
+    el que escribió la persona.
+    """
+    lugares = valores.buscar_lugar(pregunta)
+    if not lugares:
+        return None
+    # Si hay varias opciones para el mismo nombre, hay que preguntar.
+    if len(lugares) > 1:
+        raise NombreNoResuelto(
+            "Ese nombre corresponde a varios lugares de la base.",
+            [valor for _, valor in lugares],
+        )
+    return lugares[0]
+
+
+def _es_pregunta_de_total(pregunta: str) -> bool:
+    """True si la pregunta pide el total, sin quitarle nada."""
+    baja = _sin_tildes(pregunta).lower()
+    return bool(
+        re.search(
+            r"\ben total\b|\btotal\b|\btodos\b|\bcu[aá]ntos casos hay\b|"
+            r"\bcu[aá]ntas cosas\b",
+            baja,
+        )
+    )
+
+
+def _filtros_de_la_pregunta(
+    pregunta: str,
+    catalogo: mod_catalogo.Catalogo,
+    valores: mod_valores.Valores,
+    propuesta: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Los filtros que se aplican, con los valores EXACTOS de la base.
+
+    El servidor es la autoridad: primero lee la pregunta (determinista) y
+    despues usa lo que propuso el modelo solo para completar lo que falta.
+    """
+    propuesta = propuesta or {}
+    filtros: dict[str, Any] = {}
+
+    # --- Delito: sinonimos del catalogo y, si no, lo que propuso el modelo.
+    estado_delito, valor_delito = _detectar_delito(
+        pregunta, catalogo, valores, propuesta=str(propuesta.get("delito") or "").strip() or None
+    )
+    if estado_delito == "ok":
+        filtros["delito"] = valor_delito
+    elif estado_delito == "ambig":
+        raise NombreNoResuelto(
+            "Ese delito corresponde a varias categorias de la base.",
+            valor_delito,
+        )
+    elif estado_delito == "no_existe":
+        raise DelitoNoExiste()
+
+    # --- Lugar: primero la pregunta, despues lo que propuso el modelo.
+    lugar = _detectar_lugar(pregunta, valores)
+    if lugar is None:
+        texto = str(propuesta.get("lugar") or "").strip()
+        if texto:
+            candidatos = valores.buscar_lugar(texto)
+            if len(candidatos) == 1:
+                lugar = candidatos[0]
+            elif len(candidatos) > 1:
+                raise NombreNoResuelto(
+                    "Ese nombre corresponde a varios lugares de la base.",
+                    [valor for _, valor in candidatos],
+                )
+    if lugar is not None:
+        filtros[lugar[0]] = lugar[1]
+
+    # --- Año: la pregunta manda; el modelo solo completa.
     anio = _detectar_anio(pregunta)
+    if anio is None:
+        try:
+            candidato = int(str(propuesta.get("anio") or ""))
+            if 2000 <= candidato <= 2100:
+                anio = candidato
+        except (TypeError, ValueError):
+            anio = None
+    if anio:
+        filtros["anio"] = anio
+
+    # --- Mes: igual que el año.
     mes = _detectar_meses(pregunta)
-    departamento = _detectar_departamento(pregunta, catalogo)
-    municipio = _detectar_municipio(pregunta)
-    metrica = _detectar_metrica(pregunta)
-    columna = "casos" if metrica == "casos" else "cantidad_incautada"
-    fuente = "read_csv_auto('DataBase/hecho.csv', header=true, all_varchar=true)"
+    if not mes:
+        texto = str(propuesta.get("mes") or "").strip()
+        if texto:
+            candidatos = valores.resolver("mes", texto)
+            if len(candidatos) == 1:
+                mes = [candidatos[0]]
+    if mes:
+        filtros["mes"] = mes[0]
+
+    return filtros
+
+
+# ------------------------------------------------------------------ #
+# Armado del SQL
+# ------------------------------------------------------------------ #
+FUENTE = "read_csv_auto('DataBase/hecho.csv', header=true, all_varchar=true)"
+
+
+def _armar_sql(
+    filtros: dict[str, Any],
+    metrica: str,
+    agregar_por: str | None,
+    limite: int,
+) -> str:
+    """Monta el SQL con los valores exactos de la base."""
+    expresion, _ = METRICAS.get(metrica, METRICAS["casos"])
 
     condiciones = []
-    if delito:
-        condiciones.append(f"delito = '{delito.nombre.upper()}'")
-    if anio:
-        condiciones.append(f"CAST(\"año\" AS VARCHAR) = '{anio}'")
-    if mes:
-        condiciones.append(f"mes = '{mes[0]}'")
-
-    # Si pide el maximo por un corte geografico o temporal, agrupa en vez de
-    # sumar: 'en que mes hubo mas' tiene que agrupar por mes.
-    if _pide_maximo(pregunta) and departamento is None and not mes:
-        corte = None
-        if re.search(r"\bdepartamento\b", pregunta.lower()):
-            corte = "departamento"
-        elif re.search(r"\bregion\b", pregunta.lower()):
-            corte = "region"
-        elif re.search(r"\bciudad\b|\bmunicipio\b", pregunta.lower()):
-            corte = "municipio"
-        elif re.search(r"\bmes\b|\bmeses\b", pregunta.lower()):
-            corte = "mes"
-        if corte:
-            where = (" WHERE " + " AND ".join(condiciones)) if condiciones else ""
-            return (
-                f"SELECT {corte}, SUM(CAST({columna} AS DOUBLE)) AS total "
-                f"FROM {fuente}{where} GROUP BY 1 ORDER BY total DESC LIMIT 1"
-            )
-
-    if departamento:
-        condiciones.append(f"departamento = '{departamento}'")
-    if municipio:
-        # Un municipio puede tener varios valores en la base (por ejemplo
-        # 'BARRANQUILLA (CT)'); se filtra por todos con IN.
-        valores = ", ".join(f"'{v}'" for v in municipio[1])
-        condiciones.append(f"municipio IN ({valores})")
+    if "delito" in filtros:
+        condiciones.append(f"delito = '{filtros['delito']}'")
+    if "departamento" in filtros:
+        condiciones.append(f"departamento = '{filtros['departamento']}'")
+    if "municipio" in filtros:
+        condiciones.append(f"municipio = '{filtros['municipio']}'")
+    if "anio" in filtros:
+        condiciones.append(f'CAST("año" AS VARCHAR) = \'{filtros["anio"]}\'')
+    if "mes" in filtros:
+        condiciones.append(f"mes = '{filtros['mes']}'")
     where = (" WHERE " + " AND ".join(condiciones)) if condiciones else ""
-    return (
-        f"SELECT SUM(CAST({columna} AS DOUBLE)) AS total "
-        f"FROM {fuente}{where} LIMIT 1"
-    )
+
+    if agregar_por:
+        columna = "año" if agregar_por == "anio" else agregar_por
+        return (
+            f"SELECT {columna} AS etiqueta, {expresion} AS total "
+            f"FROM {FUENTE}{where} GROUP BY 1 ORDER BY total DESC LIMIT {limite}"
+        )
+    return f"SELECT {expresion} AS total FROM {FUENTE}{where} LIMIT {limite}"
+
+
+def _unidad_de_la_metrica(metrica: str) -> str:
+    """La unidad de la cifra, segun la metrica que se sumo."""
+    return METRICAS.get(metrica, METRICAS["casos"])[1]
 
 
 # ------------------------------------------------------------------ #
@@ -505,242 +746,658 @@ def _sql_en_papel(pregunta: str, catalogo: mod_catalogo.Catalogo) -> str:
 @app.post("/preguntar", response_model=RespuestaChat)
 def preguntar(cuerpo: Pregunta) -> RespuestaChat:
     inicio = time.time()
-    if CATALOGO is None or EJECUTOR is None:
+    if CATALOGO is None or EJECUTOR is None or VALORES is None:
         raise HTTPException(status_code=503, detail="El servidor no esta listo.")
 
     pregunta = cuerpo.pregunta.strip()
     estado_modelo = mod_modelo.estado()
+    hash_manifiesto = CATALOGO.hash_manifiesto
 
-    # --- 0. Intencion destructiva: se rechaza antes de nada ---
-    if _detecta_intencion_destructiva(pregunta):
-        mensaje = (
-            "No puedo borrar ni modificar la base: Indecol solo lee los datos. "
-            "Lo que puedo hacer es responder preguntas sobre el historial "
-            "delictivo de Colombia. Por ejemplo: ¿cuantos hurtos a personas "
-            "hubo en 2024?"
-        )
-        return RespuestaChat(
-            respuesta=mensaje,
-            numero=None,
-            unidad=None,
-            sql="",
-            origen="rechazado",
-            conceptos_okf=[],
-            hash_manifiesto=CATALOGO.hash_manifiesto,
-            segundos=round(time.time() - inicio, 3),
-            modelo=estado_modelo["modelo"],
-            modo=estado_modelo["modo"],
-            nota="Peticion destructiva rechazada: el backend es de solo lectura.",
-        )
-
-    # --- 1. ¿La respuesta ya esta en el catalogo? ---
-    delito, _ = _puede_responder_desde_catalogo(pregunta, CATALOGO)
-    if delito is not None:
-        numero = delito.total
-        unidad = delito.unidad
-        texto = (
-            f"Segun el catalogo de Indecol, {delito.nombre} acumula "
-            f"{_fmt_numero(numero)} {unidad} entre {delito.desde} y {delito.hasta}. "
-            f"Es el delito con mas registros de la tematica {delito.tematica}."
-            if delito.registros > 0 else
-            f"Segun el catalogo de Indecol, {delito.nombre} acumula "
-            f"{_fmt_numero(numero)} {unidad} entre {delito.desde} y {delito.hasta}."
-        )
+    def responder(
+        texto: str,
+        *,
+        numero: Any = None,
+        unidad: str | None = None,
+        sql: str = "",
+        origen: str = "sql",
+        conceptos: list[str] | None = None,
+        nota: str | None = None,
+    ) -> RespuestaChat:
         return RespuestaChat(
             respuesta=texto,
             numero=numero,
             unidad=unidad,
-            sql="catalogo",
-            origen="catalogo",
-            conceptos_okf=[delito.concepto.path] if delito.concepto else [],
-            hash_manifiesto=CATALOGO.hash_manifiesto,
+            sql=sql,
+            origen=origen,
+            conceptos_okf=conceptos or [],
+            hash_manifiesto=hash_manifiesto,
             segundos=round(time.time() - inicio, 3),
             modelo=estado_modelo["modelo"],
             modo=estado_modelo["modo"],
+            nota=nota,
         )
 
-    # --- 1b. Delito que no existe en la base ---
-    # Se comprueba ANTES de generar SQL y antes de llamar al modelo: si la
-    # persona nombra un delito que no esta en el catalogo, la respuesta es
-    # que no existe. Sin esto se responderia con el total de todo el pais
-    # (o con un delito inventado por el modelo), que es peor que no
-    # responder.
-    puntuados = CATALOGO.buscar_delito_puntuado(pregunta)
-    if (not puntuados or puntuados[0][0] < CONFIANZA_MINIMA) and (
-        _menciona_delito(pregunta, CATALOGO)
-    ):
-        return RespuestaChat(
-            respuesta=(
-                "Ese delito no existe en la base de datos de Indecol. "
-                "Los delitos que si estan son los del catalogo: "
-                f"{_delitos_sugeridos(CATALOGO)}"
-            ),
-            numero=None,
-            unidad=None,
-            sql="",
-            origen="sin_delito",
-            conceptos_okf=[],
-            hash_manifiesto=CATALOGO.hash_manifiesto,
-            segundos=round(time.time() - inicio, 3),
-            modelo=estado_modelo["modelo"],
-            modo=estado_modelo["modo"],
-            nota=(
-                "La pregunta nombra un delito que no coincide con ninguno "
-                "de los 34 del catalogo OKF."
-            ),
+    # --- 0. Intencion destructiva: se rechaza antes de nada ---
+    if _detecta_intencion_destructiva(pregunta):
+        return responder(
+            "No puedo borrar ni modificar la base: Indecol solo lee los datos. "
+            "Lo que puedo hacer es responder preguntas sobre el historial "
+            "delictivo de Colombia. Por ejemplo: ¿cuántos hurtos a personas "
+            "hubo en 2024?",
+            origen="rechazado",
+            nota="Peticion destructiva rechazada: el backend es de solo lectura.",
         )
 
-    # --- 2. SQL (con modelo si hay clave; en papel si estamos en stub) ---
-    sql = ""
-    concepto_paths: list[str] = []
-    numero: float | int | None = None
-    unidad: str | None = None
+    # --- 1. El modelo clasifica: conversacion o datos ---
     nota: str | None = None
-    respuesta_texto = ""
-
+    datos: dict[str, Any] = {}
     if estado_modelo["modo"] == "stub":
-        sql = _sql_en_papel(pregunta, CATALOGO)
-        nota = mod_modelo.MENSAJE_STUB
-        conceptos = CATALOGO.conceptos_relevantes(pregunta)
-        concepto_paths = [c.path for c in conceptos]
-        respuesta_texto = (
-            "Resuelto con el catalogo OKF y una consulta directa a la base."
-        )
+        # Sin modelo no hay quien clasifique: se decide por palabras.
+        tipo = "datos" if _pide_cifras(pregunta) else "conversacion"
+        if tipo == "datos":
+            nota = mod_modelo.MENSAJE_STUB
     else:
         try:
-            datos = _pedir_sql_al_modelo(pregunta, CATALOGO)
+            datos = _pedir_al_modelo(pregunta, CATALOGO, VALORES)
         except mod_modelo.ErrorModelo as exc:
-            # 429 y otros: mensaje claro, no 500.
             mensaje = str(exc)
-            return RespuestaChat(
-                respuesta=mensaje,
-                numero=None,
-                unidad=None,
-                sql="",
-                origen="error",
-                conceptos_okf=[],
-                hash_manifiesto=CATALOGO.hash_manifiesto,
-                segundos=round(time.time() - inicio, 3),
-                modelo=estado_modelo["modelo"],
-                modo=estado_modelo["modo"],
-                nota=mensaje,
-            )
-        sql = str(datos.get("sql", ""))
-        respuesta_texto = str(datos.get("respuesta", ""))
-        numero = datos.get("numero")
-        unidad = datos.get("unidad")
-        concepto_paths = [str(p) for p in datos.get("conceptos_okf", []) or []]
+            return responder(mensaje, origen="error", nota=mensaje)
+        tipo = str(datos.get("tipo", "datos")).strip().lower()
 
-    # --- 3. Validar y ejecutar el SQL ---
+    # --- 2. Conversacion: sin consulta y sin numeros ---
+    # Si el mensaje pide cifras, va por la ruta de datos aunque el modelo lo
+    # haya tomado por conversacion: una pregunta de cifras que no se puede
+    # resolver debe decirlo y sugerir ejemplos, no quedarse en un "no
+    # dispongo de esa informacion" sin ejemplos.
+    pide_cifras = _pide_cifras(pregunta)
+    if tipo == "conversacion" and not pide_cifras:
+        texto = str(datos.get("respuesta", "")).strip()
+        if not texto:
+            texto = _conversacion_sin_modelo(pregunta)
+        # Se quitan los numeros que el modelo haya colado: en conversacion
+        # no se reporta ninguna cifra.
+        return responder(_sin_cifras(texto), origen="conversacion")
+
+    # --- 3. Que delito se pregunta ---
+    # Si la persona nombra un delito y el catalogo no reconoce ninguno, ese
+    # delito no existe: se dice, sin dar ninguna cifra.
+    if not CATALOGO.buscar_delito_puntuado(pregunta) and _menciona_delito(
+        pregunta, CATALOGO
+    ):
+        return responder(
+            "Ese delito no existe en la base de datos de Indecol, así que no "
+            "puedo darte una cifra. Los delitos que sí están son: "
+            + ", ".join(
+                sorted(d.nombre.title() for d in CATALOGO.delitos.values())[:8]
+            )
+            + ".",
+            origen="sin_delito",
+            nota="La pregunta nombra un delito que no esta en la base.",
+        )
+
+    # --- 4. Filtros y forma de la consulta ---
+    try:
+        filtros = _filtros_de_la_pregunta(
+            pregunta, CATALOGO, VALORES, propuesta=datos
+        )
+    except DelitoNoExiste:
+        return responder(
+            "Ese delito no existe en la base de datos de Indecol, así que no "
+            "puedo darte una cifra. Los delitos que sí están son: "
+            + ", ".join(
+                sorted(d.nombre.title() for d in CATALOGO.delitos.values())[:8]
+            )
+            + ".",
+            origen="sin_delito",
+            nota="La pregunta nombra un delito que no esta en la base.",
+        )
+    except NombreNoResuelto as exc:
+        if exc.opciones:
+            texto = _pregunta_por_cual(exc.opciones, VALORES)
+        else:
+            texto = (
+                "Ese valor no existe en la base de datos de Indecol, así que no "
+                "puedo dar una cifra. Revisa el nombre e inténtalo otra vez."
+            )
+        return responder(texto, origen="nombre_ambiguo", nota=nota)
+
+    # --- 5. Metrica, desglose y limite ---
+    metrica = _detectar_metrica(pregunta)
+    if metrica is None:
+        propuesta_metrica = str(datos.get("metrica", "")).strip().lower()
+        metrica = (
+            propuesta_metrica if propuesta_metrica in METRICAS else "casos"
+        )
+
+    # --- 5b. Se entendio la pregunta? ---
+    # Si la persona nombro algo que los filtros no explican, no se entendio.
+    # Se dice y se sugieren ejemplos, sin dar ninguna cifra: es mejor que
+    # responder el total nacional a una pregunta que no era esa.
+    contenido = _palabras_de_contenido(pregunta)
+    cubiertas = _palabras_cubiertas(filtros, CATALOGO)
+    sin_explicar = [
+        palabra
+        for palabra in contenido
+        if not any(_misma_palabra(palabra, otra) for otra in cubiertas)
+    ]
+    if sin_explicar:
+        return responder(
+            _no_entiendo(CATALOGO),
+            origen="no_entendido",
+            nota=(
+                "La pregunta nombra algo que no se pudo resolver contra la "
+                "base: " + ", ".join(sin_explicar[:6])
+            ),
+        )
+
+    agregar_por = _corte_de_la_pregunta(pregunta)
+    propuesta_corte = str(datos.get("agregar_por", "") or "").strip().lower()
+    if not agregar_por and propuesta_corte in CORTES:
+        agregar_por = propuesta_corte
+    if agregar_por and _pide_maximo(pregunta):
+        limite = 1
+    else:
+        try:
+            limite = max(1, min(100, int(datos.get("limite", 1) or 1)))
+        except (TypeError, ValueError):
+            limite = 1
+
+    sql = _armar_sql(filtros, metrica, agregar_por, limite)
+    unidad = _unidad_de_la_metrica(metrica)
+
+    conceptos = [str(p) for p in datos.get("conceptos_okf", []) or []]
+    if not conceptos:
+        conceptos = [c.path for c in CATALOGO.conceptos_relevantes(pregunta)]
+
+    # --- 6. Validar y ejecutar el SQL ---
     try:
         resultado = EJECUTOR.ejecutar(sql)
     except mod_sql.SqlRechazado as exc:
-        return RespuestaChat(
-            respuesta=(
-                "La consulta no supero la validacion de seguridad: "
-                f"{exc}. No se ejecuto nada."
-            ),
-            numero=None,
-            unidad=None,
+        return responder(
+            "La consulta no supero la validacion de seguridad: "
+            f"{exc}. No se ejecuto nada.",
             sql=sql,
             origen="rechazado",
-            conceptos_okf=concepto_paths,
-            hash_manifiesto=CATALOGO.hash_manifiesto,
-            segundos=round(time.time() - inicio, 3),
-            modelo=estado_modelo["modelo"],
-            modo=estado_modelo["modo"],
+            conceptos=conceptos,
             nota=str(exc),
         )
 
-    # --- 4. Armar la respuesta ---
-    # La BASE es la unica fuente del numero. El modelo puede inventarse una
-    # cifra, o escribir un SQL que no filtra lo que debe (por ejemplo
-    # 'municipio = BARRANQUILLA' en vez de 'BARRANQUILLA (CT)', que no
-    # devuelve nada). Por eso el numero sale siempre de la consulta
-    # ejecutada, y el del modelo solo se usa si la consulta no trajo nada.
+    # --- 7. Armar la respuesta ---
+    # La BASE es la unica fuente del numero.
+    if not resultado.filas:
+        texto = str(datos.get("frase_vacio", "")).strip() or (
+            "No se encontraron datos para esa pregunta en la base de datos."
+        )
+        return responder(
+            _sin_cifras(texto),
+            sql=resultado.sql,
+            origen="sin_datos",
+            conceptos=conceptos,
+            nota=nota,
+        )
+
+    filas = resultado.filas
     etiqueta: str | None = None
-    etiqueta_corte = "departamento"
-    numero_de_la_base: Any = None
+    if len(filas[0]) > 1:
+        etiqueta = str(filas[0][0])
+    numero_de_la_base = filas[0][-1] if filas[0] else None
 
-    if resultado.filas:
-        fila = resultado.filas[0]
-        if len(fila) > 1 and _es_numerico(fila[-1]) and not _es_numerico(fila[0]):
-            # La consulta agrupa (mes, departamento, ...): la primera columna
-            # es la etiqueta y la ultima el total.
-            etiqueta = str(fila[0])
-            numero_de_la_base = fila[-1]
-        else:
-            numero_de_la_base = fila[0]
-        if resultado.columnas:
-            etiqueta_corte = resultado.columnas[0].lower()
+    if not _es_numerico(numero_de_la_base):
+        texto = str(datos.get("frase_vacio", "")).strip() or (
+            "No se encontraron datos para esa pregunta en la base de datos."
+        )
+        return responder(
+            _sin_cifras(texto),
+            sql=resultado.sql,
+            origen="sin_datos",
+            conceptos=conceptos,
+            nota=nota,
+        )
 
-    if numero_de_la_base is not None and _es_numerico(numero_de_la_base):
-        # La consulta trajo el dato: ese numero es el que vale, y es el
-        # unico que se reporta.
-        numero = numero_de_la_base
+    numero = numero_de_la_base
+    texto_numero = f"{_fmt_numero(numero)} {unidad}"
+    frase = str(datos.get("frase", ""))
+    if not frase.strip():
+        # Sin modelo (o si el modelo no dio frase) la redaccion la arma el
+        # servidor con los filtros que resolvio.
+        frase = _frase_sin_modelo(filtros, metrica, unidad, etiqueta)
+
+    if len(filas) > 1:
+        texto = _lista_de_grupos(filas, unidad)
     else:
-        # La consulta no trajo un numero: filtro que no existe en la base,
-        # columna mal escrita, o ninguna fila. El numero que afirma el
-        # modelo NO se puede verificar, asi que no se usa. Si el modelo
-        # escribio una cifra en su frase, esa cifra era inventada.
-        numero = None
-        unidad = None
-        if respuesta_texto and any(c.isdigit() for c in respuesta_texto):
-            respuesta_texto = (
-                "La consulta se ejecuto pero no devolvio ningun dato para "
-                "ese filtro. Puede que el nombre este escrito de otra "
-                "forma en la base. Prueba sin el filtro de lugar o con el "
-                "nombre exacto."
-            )
+        # El contexto son los datos que la pregunta menciona y que el
+        # servidor resolvio: los usa la frase para decir de que habla.
+        contexto: dict[str, str] = {}
+        if filtros.get("delito"):
+            contexto["delito"] = _nombre_legible(filtros["delito"])
+        if filtros.get("municipio"):
+            contexto["lugar"] = _nombre_legible(filtros["municipio"])
+        elif filtros.get("departamento"):
+            contexto["lugar"] = _nombre_legible(filtros["departamento"])
+        if filtros.get("anio"):
+            contexto["anio"] = str(filtros["anio"])
+        # Si la pregunta pide un desglose, el nombre del grupo (el mes, el
+        # departamento) es parte del contexto de la respuesta.
+        if agregar_por and etiqueta:
+            contexto[agregar_por] = _nombre_legible(etiqueta)
+            contexto.setdefault("etiqueta", _nombre_legible(etiqueta))
+        texto = _rellenar_frase(
+            frase,
+            numero,
+            unidad,
+            texto_numero,
+            etiqueta,
+            pregunta,
+            contexto,
+            columna_grupo=agregar_por,
+        )
 
-    if numero is not None and _es_numerico(numero):
-        unidad = unidad or ("registros" if "casos" in sql else "gramos")
-        texto_numero = f"{_fmt_numero(numero)} {unidad}"
-        if etiqueta:
-            respuesta_texto = (
-                f"{etiqueta} es el {etiqueta_corte} con mas registros: "
-                f"{texto_numero}."
-            )
-        elif respuesta_texto and not any(c.isdigit() for c in respuesta_texto):
-            respuesta_texto = f"{respuesta_texto} El total es {texto_numero}."
-        elif respuesta_texto:
-            # El modelo escribio una cifra en su frase. Si es la misma que
-            # salio de la base, se deja; si no, la frase del modelo era
-            # inventada y se reemplaza por la verificada.
-            cifras = re.findall(r"\d[\d.,]*", respuesta_texto)
-            verificadas = {c.replace(".", "") for c in cifras}
-            if str(int(numero)) in verificadas or _fmt_numero(numero).replace(
-                ".", ""
-            ) in verificadas:
-                respuesta_texto = (
-                    f"{respuesta_texto} (total verificado en la base: "
-                    f"{texto_numero})"
-                )
-            else:
-                respuesta_texto = (
-                    "El total verificado en la base es "
-                    f"{texto_numero}."
-                )
-        else:
-            respuesta_texto = f"El total es {texto_numero}."
-    elif numero is not None and isinstance(numero, str):
-        respuesta_texto = respuesta_texto or f"Resultado: {numero}."
-    else:
-        respuesta_texto = respuesta_texto or "No se encontraron datos para esa pregunta."
-
-    return RespuestaChat(
-        respuesta=respuesta_texto,
+    return responder(
+        texto,
         numero=numero,
         unidad=unidad,
         sql=resultado.sql,
         origen="sql",
-        conceptos_okf=concepto_paths,
-        hash_manifiesto=CATALOGO.hash_manifiesto,
-        segundos=round(time.time() - inicio, 3),
-        modelo=estado_modelo["modelo"],
-        modo=estado_modelo["modo"],
+        conceptos=conceptos,
         nota=nota,
     )
+
+
+def _conversacion_sin_modelo(pregunta: str) -> str:
+    """Respuesta conversacional cuando no hay modelo (modo stub).
+
+    Es breve y sin cifras, como una persona: saluda, agradece o explica
+    para que sirve, segun lo que le hayan escrito. Los ejemplos que se
+    sugieren tampoco llevan cifras: en conversacion no se reporta ninguna.
+    """
+    baja = _sin_tildes(pregunta).lower()
+    if re.search(r"\b(hola|buenas|hey|quien eres|presentate)\b", baja):
+        return (
+            "Hola. Soy el chat de Indecol: tengo los datos delictivos de "
+            "Colombia y te los consulto al instante. "
+            "Por ejemplo: ¿cuántos hurtos a comercio hubo en Barranquilla?"
+        )
+    if re.search(r"\b(gracias|thank|te pasaste|genial|perfecto)\b", baja):
+        return "Con gusto. Cuando quieras preguntarme por otra cifra, aquí estoy."
+    if re.search(r"\b(que puedes hacer|que sabes|ayuda|help|como funciona)\b", baja):
+        return (
+            "Puedo contarte cuántos casos de cada delito se reportaron, cuánto "
+            "se incautó y comparar por año, mes o lugar. "
+            "Por ejemplo: ¿en qué mes hubo más hurtos a personas?"
+        )
+    return (
+        "Puedo responder preguntas sobre los datos delictivos de Colombia: "
+        "hurtos, robos, homicidios, incautaciones, y comparar por año, mes "
+        "o lugar. ¿Qué te gustaría saber?"
+    )
+
+
+def _frase_sin_modelo(
+    filtros: dict[str, Any],
+    metrica: str,
+    unidad: str,
+    etiqueta: str | None,
+) -> str:
+    """Frase para cuando no hay modelo (modo stub).
+
+    Se arma con los filtros que el servidor resolvio: el delito, el lugar,
+    el ano y el mes. Si la consulta agrupa, tambien se nombra el grupo
+    (el mes, el departamento) que mas casos tuvo. Sin cifras: las pone el
+    servidor con el dato real.
+    """
+    # El lugar va antes que el ano: "en Barranquilla en 2024" se lee mejor
+    # que "en 2024 en Barranquilla".
+    lugar = filtros.get("municipio") or filtros.get("departamento")
+    partes = []
+    if lugar:
+        partes.append(f"en {_nombre_legible(lugar)}")
+    if filtros.get("anio"):
+        partes.append(f"en {filtros['anio']}")
+    if filtros.get("mes"):
+        partes.append(f"de {filtros['mes'].title()}")
+    cuando = " ".join(partes)
+
+    sustantivo = "se reportaron" if unidad == "casos" else "se incautaron"
+    if metrica == "registros":
+        sustantivo = "hay"
+
+    # Si la consulta agrupo, el grupo (mes, departamento...) se nombra:
+    # sin el, "8.285 casos" no dice de que mes hablo.
+    grupo = ""
+    if etiqueta:
+        grupo = f" en {_nombre_legible(etiqueta)}"
+
+    if metrica == "registros":
+        if filtros.get("delito"):
+            texto_delito = _nombre_legible(filtros["delito"]).lower()
+            return f"En {texto_delito} hay {{numero}} {{unidad}}{grupo}{_cuando(cuando)}."
+        return f"La base tiene {{numero}} {{unidad}}{grupo}{_cuando(cuando)}."
+
+    if filtros.get("delito"):
+        texto_delito = _nombre_legible(filtros["delito"]).lower()
+        return (
+            f"{_mayuscula(sustantivo)} {{numero}} {{unidad}} de {texto_delito}"
+            f"{grupo}{_cuando(cuando)}."
+        )
+    if not filtros and not grupo:
+        # Sin ningun filtro es el total de toda la base.
+        return f"{_mayuscula(sustantivo)} {{numero}} {{unidad}} en total."
+    return f"{_mayuscula(sustantivo)} {{numero}} {{unidad}}{grupo}{_cuando(cuando)}."
+
+
+def _cuando(cuando: str) -> str:
+    return f" {cuando}" if cuando else ""
+
+
+def _mayuscula(texto: str) -> str:
+    return texto[:1].upper() + texto[1:] if texto else texto
+
+
+def _nombre_legible(valor: str) -> str:
+    """Como se escribe un valor de la base dentro de una frase.
+
+    'BARRANQUILLA (CT)' -> 'Barranquilla'. El sufijo '(CT)' es una marca
+    tecnica de la base, no parte del nombre del lugar.
+    """
+    limpio = re.sub(r"\s*\(CT\)\s*$", "", str(valor)).strip()
+    if not limpio:
+        return str(valor)
+    if limpio == limpio.upper():
+        return limpio.title()
+    return limpio
+
+
+def _lista_de_grupos(filas: list[tuple], unidad: str) -> str:
+    """Texto con los primeros grupos de una consulta agrupada."""
+    piezas = []
+    for fila in filas[:5]:
+        etiqueta = str(fila[0])
+        valor = _fmt_numero(fila[-1])
+        piezas.append(f"{etiqueta} ({valor} {unidad})")
+    if len(filas) > 5:
+        piezas.append(f"y {len(filas) - 5} más")
+    return "Estos son los primeros: " + ", ".join(piezas) + "."
+
+
+def _tema(palabra: str) -> str:
+    """El tema de una palabra, sin la terminacion.
+
+    'incautaron' -> 'incaut', 'incautados' -> 'incaut'. Sirve para que el
+    verbo de la pregunta y el sustantivo del catalogo se reconozcan como
+    la misma palabra.
+    """
+    palabra = _sin_tildes(palabra).lower()
+    for terminacion in (
+        "aron", "ieron", "ando", "iendo", "ados", "adas", "ado", "ida",
+        "ar", "er", "ir", "o", "a", "s", "es",
+    ):
+        if palabra.endswith(terminacion) and len(palabra) - len(terminacion) >= 4:
+            return palabra[: -len(terminacion)]
+    return palabra
+
+
+def _misma_palabra(una: str, otra: str) -> bool:
+    """True si dos palabras son la misma, con distinta terminacion.
+
+    Se comparan por prefijo comun: 'hurtos' con 'hurto', 'recorrieron' con
+    'recorrer'. La diferencia de longitud tiene que ser pequena, para que
+    'kilometros' NO se confunda con 'kilo' (comparten prefijo, pero son
+    cosas distintas).
+    """
+    if una == otra:
+        return True
+    corta, larga = sorted((una, otra), key=len)
+    if len(corta) < 4 or len(larga) - len(corta) > 3:
+        return False
+    if larga.startswith(corta):
+        return True
+    # Ultimo recurso: el tema verbal. 'incautaron' y 'incautados'.
+    tema_corta, tema_larga = sorted((_tema(una), _tema(otra)), key=len)
+    if len(tema_corta) < 4 or len(tema_larga) - len(tema_corta) > 3:
+        return False
+    return tema_larga.startswith(tema_corta)
+
+
+def _palabras_de_contenido(pregunta: str) -> list[str]:
+    """Las palabras que dicen QUE se pregunta.
+
+    Se quitan el andamiaje ('cuantos', 'hubo', 'en'), las palabras de la
+    metrica ('casos', 'gramos'), los meses y los numeros. Lo que queda es
+    el sujeto de la pregunta.
+    """
+    palabras = re.findall(r"[a-zA-Z]+", _sin_tildes(pregunta).lower())
+    return [
+        palabra
+        for palabra in palabras
+        if palabra not in PALABRAS_DE_ANDAMIAJE
+        and palabra not in PALABRAS_DE_METRICA
+        and palabra not in MESES_CONOCIDOS
+    ]
+
+
+def _palabras_cubiertas(
+    filtros: dict[str, Any], catalogo: mod_catalogo.Catalogo
+) -> set[str]:
+    """Palabras que los filtros resueltos ya explican."""
+    cubiertas: set[str] = set(PALABRAS_DE_METRICA)
+    cubiertas |= MESES_CONOCIDOS
+
+    def anadir(texto: str) -> None:
+        for palabra in re.findall(r"[a-zA-Z]+", _sin_tildes(texto).lower()):
+            cubiertas.add(palabra)
+            if len(palabra) > 3 and palabra.endswith("s"):
+                cubiertas.add(palabra[:-1])
+
+    nombre_delito = filtros.get("delito")
+    if nombre_delito:
+        for delito in catalogo.delitos.values():
+            if delito.nombre.upper() == str(nombre_delito).upper():
+                anadir(delito.nombre)
+                for sinonimo in delito.sinonimos:
+                    anadir(sinonimo)
+                break
+    if filtros.get("municipio"):
+        anadir(str(filtros["municipio"]))
+    if filtros.get("departamento"):
+        anadir(str(filtros["departamento"]))
+    if filtros.get("mes"):
+        anadir(str(filtros["mes"]))
+    return cubiertas
+
+
+def _no_entiendo(catalogo: mod_catalogo.Catalogo) -> str:
+    """Respuesta para una pregunta de datos que no se pudo resolver.
+
+    Es natural, sin cifras y sin consulta, y sugiere ejemplos que SI
+    funcionan. Los ejemplos se arman con delitos que existen de verdad en la
+    base, para que no sean una promesa falsa.
+    """
+    ejemplos = _ejemplos_de_pregunta(catalogo)
+    lista = " ".join(f"- {ejemplo}" for ejemplo in ejemplos)
+    return (
+        "No entendí bien la pregunta, así que prefiero no darte una cifra "
+        "que podría estar equivocada. Puedes preguntarme cosas como:\n"
+        f"{lista}"
+    )
+
+
+def _ejemplos_de_pregunta(catalogo: mod_catalogo.Catalogo) -> list[str]:
+    """Tres ejemplos de preguntas que el chat si resuelve.
+
+    Los delitos se eligen del catalogo, pero por su METRICA: los de gramos
+    son los de incautacion, para no sugerir "gramos de hurtos a personas",
+    que no tiene sentido. Cada ejemplo es distinto del anterior.
+    """
+    por_metrica: dict[str, list[str]] = {}
+    for delito in catalogo.delitos.values():
+        por_metrica.setdefault(delito.metrica, []).append(delito.nombre.lower())
+
+    def de_metrica(metrica: str, excluye: set[str]) -> str | None:
+        for nombre in sorted(por_metrica.get(metrica, [])):
+            if nombre not in excluye:
+                return nombre
+        return None
+
+    def preferido(nombres: tuple[str, ...], excluye: set[str]) -> str | None:
+        """El primero de la lista de preferencias que exista en el catalogo."""
+        for nombre in nombres:
+            if nombre in por_metrica.get("casos", []) and nombre not in excluye:
+                return nombre
+        return None
+
+    usados: set[str] = set()
+    # Delitos que la gente entiende de una vez, para que el ejemplo se lea
+    # natural. Los de gramos van aparte: son los de incautacion.
+    casos = (
+        preferido(("hurto a personas", "hurto a comercio", "homicidios"), usados)
+        or de_metrica("casos", usados)
+        or "hurtos a personas"
+    )
+    usados.add(casos)
+    segundo = (
+        preferido(("homicidios", "hurtos a comercio", "lesiones personales"), usados)
+        or de_metrica("casos", usados)
+        or "homicidios"
+    )
+    usados.add(segundo)
+    gramos = (
+        preferido(("incautacion de estupefacientes",), usados)
+        or de_metrica("cantidad_incautada", usados)
+        or "estupefacientes"
+    )
+    return [
+        f"¿Cuántos casos de {casos} hubo en Barranquilla?",
+        f"¿En qué mes hubo más casos de {segundo}?",
+        f"¿Cuántos gramos se incautaron de {gramos}?",
+    ]
+
+
+def _pregunta_por_cual(
+    opciones: list[str], valores: mod_valores.Valores
+) -> str:
+    """Texto que pide a la persona que elija entre varias opciones.
+
+    Cuando son municipios se dice de que departamento es cada uno: 'ARMENIA'
+    existe en Antioquia y 'ARMENIA (CT)' en Quindio, y son distintos.
+    """
+    departamentos = valores.departamento_de(opciones)
+    piezas = []
+    for opcion in opciones[:8]:
+        depto = departamentos.get(opcion)
+        piezas.append(f"{opcion} ({depto})" if depto else opcion)
+    if len(opciones) > 8:
+        piezas.append("...")
+    lista = ", ".join(piezas)
+    # Si las opciones son nombres de delito, se pregunta por el delito.
+    if all(opcion == opcion.upper() for opcion in opciones) and any(
+        opcion in valores.valores("delito") for opcion in opciones
+    ):
+        return (
+            "Esa palabra corresponde a varias categorías de delito: "
+            + lista
+            + ". ¿Cuál te sirve?"
+        )
+    return (
+        "Encontré varios lugares que se parecen a ese nombre: "
+        + lista
+        + ". ¿Cuál te sirve?"
+    )
+
+
+def _rellenar_frase(
+    frase: str,
+    numero: Any,
+    unidad: str,
+    texto_numero: str,
+    etiqueta: str | None,
+    pregunta: str,
+    contexto: dict[str, str] | None = None,
+    columna_grupo: str | None = None,
+) -> str:
+    """Texto final: la frase del modelo con la cifra verificada de la base.
+
+    Si la frase del modelo trae una cifra que no es la de la consulta (ni un
+    dato que la persona misma escribio), esa frase era inventada y se
+    reemplaza por una redaccion con el dato verificado.
+    """
+    if not frase.strip():
+        return f"El total verificado en la base es {texto_numero}."
+
+    contexto = contexto or {}
+
+    # {numero} es solo la cifra: la unidad va en {unidad}.
+    texto = frase.replace("{numero}", texto_numero.split()[0])
+    texto = texto.replace("{unidad}", unidad)
+    for clave, valor in contexto.items():
+        texto = texto.replace("{" + clave + "}", valor)
+    # {etiqueta} y el marcador de la columna del grupo valen lo mismo: el
+    # nombre del grupo que devolvio la consulta.
+    if "{etiqueta}" in texto:
+        texto = texto.replace("{etiqueta}", etiqueta or "")
+    if columna_grupo and f"{{{columna_grupo}}}" in texto:
+        texto = texto.replace(f"{{{columna_grupo}}}", etiqueta or "")
+    texto = texto.strip()
+
+    # Si la frase nombra un delito o un lugar que el servidor si resolvio,
+    # pero el modelo no los puso, se completan: la respuesta debe decir de
+    # que habla.
+    texto = _completar_contexto(texto, contexto, etiqueta)
+
+    # La unica cifra valida es la que salio de la consulta. Tambien se
+    # admiten las que escribio la persona en su pregunta (el ano, por
+    # ejemplo), porque esas no salen del catalogo ni de la memoria.
+    def sin_separadores(cifra: str) -> str:
+        return cifra.replace(".", "").replace(",", "")
+
+    cifras = {sin_separadores(c) for c in re.findall(r"\d[\d.,]*", texto)}
+    valor = float(numero)
+    if valor.is_integer():
+        validas = {str(int(valor)), sin_separadores(_fmt_numero(numero))}
+    else:
+        validas = {
+            sin_separadores(str(valor)),
+            sin_separadores(_fmt_numero(numero)),
+            sin_separadores(f"{valor:.2f}"),
+        }
+    validas |= {
+        sin_separadores(c) for c in re.findall(r"\d[\d.,]*", pregunta)
+    }
+    if cifras - validas:
+        return f"El total verificado en la base es {texto_numero}."
+    return texto
+
+
+def _completar_contexto(
+    texto: str, contexto: dict[str, str], etiqueta: str | None
+) -> str:
+    """Agrega el delito o el lugar que la pregunta mencionaba y faltaron.
+
+    Sin esto la respuesta queda como '970 casos de' o '970 casos en 2024',
+    que no dice de que habla.
+    """
+    texto = texto.strip()
+    for clave, valor in contexto.items():
+        if not valor or f"{{{clave}}}" in texto:
+            continue
+        if valor.lower() in texto.lower():
+            continue
+        if clave == "delito":
+            texto = _insertar(texto, f" de {valor}")
+        elif clave == "lugar":
+            texto = _insertar(texto, f" en {valor}")
+        elif clave == "anio":
+            texto = _insertar(texto, f" en {valor}")
+    return texto
+
+
+def _insertar(texto: str, fragmento: str) -> str:
+    """Mete un fragmento antes del punto final, o al final."""
+    texto = texto.rstrip()
+    if texto.endswith("."):
+        return texto[:-1].rstrip() + fragmento + "."
+    if texto.endswith("!") or texto.endswith("?"):
+        return texto[:-1].rstrip() + fragmento + texto[-1]
+    return texto + fragmento + "."
 
 
 @app.get("/salud")
@@ -759,10 +1416,7 @@ def salud() -> dict[str, Any]:
             "tematicas": len(CATALOGO.tematicas),
             "ruta": str(CATALOGO.ruta),
         },
-        "base": {
-            "ruta": str(RUTA_BASE),
-            "en_memoria": EN_MEMORIA,
-        },
+        "base": {"ruta": str(RUTA_BASE), "en_memoria": EN_MEMORIA},
         "modelo": mod_modelo.estado(),
     }
 
@@ -771,6 +1425,6 @@ def salud() -> dict[str, Any]:
 def raiz() -> dict[str, str]:
     return {
         "servicio": "Indecol Chat",
-        "preguntar": "POST /preguntar  {\"pregunta\": \"...\"}",
+        "preguntar": 'POST /preguntar  {"pregunta": "..."}',
         "salud": "GET /salud",
     }

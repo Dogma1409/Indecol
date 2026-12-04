@@ -6,7 +6,7 @@ tags: [indecol, siedco, delito, violencia-a-servidor-publico]
 x-indecol-tematica: GESTION Y FUNCION PUBLICA
 x-indecol-tematica-slug: gestion-y-funcion-publica
 x-indecol-metrica: casos
-x-indecol-unidad: registros
+x-indecol-unidad: casos
 x-indecol-total: 30888
 x-indecol-registros: 22336
 x-indecol-desde: 2020
@@ -19,8 +19,8 @@ Delito de la tematica **GESTION Y FUNCION PUBLICA** con 22.336 registros y 30.88
 
 # Metrica
 
-- Metrica: `casos` (Conteo de casos reportados (registros de la base).)
-- Unidad: `registros`
+- Metrica: `casos` (Conteo de casos reportados en la base.)
+- Unidad: `casos`
 - Total: 30.888
 
 # Cobertura

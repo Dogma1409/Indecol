@@ -6,7 +6,7 @@ tags: [indecol, siedco, delito, delitos-sexuales]
 x-indecol-tematica: DELITOS CONTRA LA VIDA E INTEGRIDAD
 x-indecol-tematica-slug: delitos-contra-la-vida-e-integridad
 x-indecol-metrica: casos
-x-indecol-unidad: registros
+x-indecol-unidad: casos
 x-indecol-total: 211482
 x-indecol-registros: 148349
 x-indecol-desde: 2020
@@ -19,8 +19,8 @@ Delito de la tematica **DELITOS CONTRA LA VIDA E INTEGRIDAD** con 148.349 regist
 
 # Metrica
 
-- Metrica: `casos` (Conteo de casos reportados (registros de la base).)
-- Unidad: `registros`
+- Metrica: `casos` (Conteo de casos reportados en la base.)
+- Unidad: `casos`
 - Total: 211.482
 
 # Cobertura

@@ -7,17 +7,17 @@ runtime: duckdb
 parameters: []
 executor: { resource: /fuente/hecho.md, receipt: "['sql', 'total']" }
 attester: { resource: /fuente/hecho.md }
-generated: { by: scripts/generar_catalogo_okf.py, at: "2026-11-28T16:19:53Z" }
+generated: { by: scripts/generar_catalogo_okf.py, at: "2026-12-04T18:40:34Z" }
 status: stable
 x-indecol-metrica: casos
-x-indecol-unidad: registros
+x-indecol-unidad: casos
 x-indecol-total: 8505767
 ---
 # Total nacional de casos
 
 Suma de la columna `casos` sobre toda la base SIEDCO.
 
-Valor: **8.505.767** registros.
+Valor: **8.505.767** casos.
 
 # Computation
 

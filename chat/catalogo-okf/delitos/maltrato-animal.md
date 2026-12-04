@@ -6,7 +6,7 @@ tags: [indecol, siedco, delito, maltrato-animal]
 x-indecol-tematica: PROTECCION AMBIENTAL Y ANIMAL
 x-indecol-tematica-slug: proteccion-ambiental-y-animal
 x-indecol-metrica: casos
-x-indecol-unidad: registros
+x-indecol-unidad: casos
 x-indecol-total: 9424
 x-indecol-registros: 7923
 x-indecol-desde: 2020
@@ -19,8 +19,8 @@ Delito de la tematica **PROTECCION AMBIENTAL Y ANIMAL** con 7.923 registros y 9.
 
 # Metrica
 
-- Metrica: `casos` (Conteo de casos reportados (registros de la base).)
-- Unidad: `registros`
+- Metrica: `casos` (Conteo de casos reportados en la base.)
+- Unidad: `casos`
 - Total: 9.424
 
 # Cobertura

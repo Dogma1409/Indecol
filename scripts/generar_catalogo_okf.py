@@ -11,7 +11,7 @@ proyecto Indecol, leyendo DataBase/hecho.csv en solo lectura.
 Salida: chat/catalogo-okf/
 
 REGLA DE METRICAS (no negociable):
-    - `casos`            -> conteo de casos (unidad: registros)
+    - `casos`            -> conteo de casos (unidad: casos)
     - `cantidad_incautada` -> peso incautado (unidad: gramos)
     - `cantidad`         -> NUNCA se suma. Mezcla gramos, casos, personas,
                             victimas, vehiculos y armas segun la columna
@@ -128,8 +128,8 @@ INCAUTACION_DELITOS = {"incautacion-de-estupefacientes", "incautacion-armas-de-f
 METRIC_META = {
     "casos": {
         "column": "casos",
-        "unidad": "registros",
-        "descripcion": "Conteo de casos reportados (registros de la base).",
+        "unidad": "casos",
+        "descripcion": "Conteo de casos reportados en la base.",
     },
     "cantidad_incautada": {
         "column": "cantidad_incautada",
@@ -415,7 +415,7 @@ def build_bundle(data: dict[str, Any]) -> None:
             "",
             "# Metricas",
             "",
-            f"- `casos`: {fmt(cat['casos'])} casos (unidad: registros).",
+            f"- `casos`: {fmt(cat['casos'])} casos (unidad: casos).",
         ])
         if cat["gi"] > 0:
             body += f"\n- `cantidad_incautada`: {fmt(cat['gi'])} gramos incautados."
@@ -500,7 +500,7 @@ def build_bundle(data: dict[str, Any]) -> None:
         "",
         "| Columna | Uso | Unidad |",
         "|:---|:---|:---|",
-        "| `casos` | **SI** — conteo de casos reportados | registros |",
+        "| `casos` | **SI** — conteo de casos reportados | casos |",
         "| `cantidad_incautada` | **SI** — peso incautado | gramos |",
         "| `cantidad` | **NO** — nunca sumar | mezclada |",
         "",
@@ -561,7 +561,7 @@ def build_bundle(data: dict[str, Any]) -> None:
         title="Total nacional de casos",
         description="Suma de la columna `casos` sobre toda la base SIEDCO.",
         metric="casos",
-        unidad="registros",
+        unidad="casos",
         total=data["sum_casos"],
         generated_at=generated_at,
         sql=(

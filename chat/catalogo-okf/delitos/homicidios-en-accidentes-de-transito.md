@@ -6,7 +6,7 @@ tags: [indecol, siedco, delito, homicidios-en-accidentes-de-transito]
 x-indecol-tematica: VEHICULOS Y TRANSITO
 x-indecol-tematica-slug: vehiculos-y-transito
 x-indecol-metrica: casos
-x-indecol-unidad: registros
+x-indecol-unidad: casos
 x-indecol-total: 47885
 x-indecol-registros: 40425
 x-indecol-desde: 2020
@@ -19,8 +19,8 @@ Delito de la tematica **VEHICULOS Y TRANSITO** con 40.425 registros y 47.885 cas
 
 # Metrica
 
-- Metrica: `casos` (Conteo de casos reportados (registros de la base).)
-- Unidad: `registros`
+- Metrica: `casos` (Conteo de casos reportados en la base.)
+- Unidad: `casos`
 - Total: 47.885
 
 # Cobertura

@@ -6,7 +6,7 @@ tags: [indecol, siedco, delito, secuestro-simple]
 x-indecol-tematica: "LIBERTAD, MOVILIDAD HUMANA Y SECUESTROS"
 x-indecol-tematica-slug: libertad-movilidad-humana-y-secuestros
 x-indecol-metrica: casos
-x-indecol-unidad: registros
+x-indecol-unidad: casos
 x-indecol-total: 795
 x-indecol-registros: 606
 x-indecol-desde: 2020
@@ -19,8 +19,8 @@ Delito de la tematica **LIBERTAD, MOVILIDAD HUMANA Y SECUESTROS** con 606 regist
 
 # Metrica
 
-- Metrica: `casos` (Conteo de casos reportados (registros de la base).)
-- Unidad: `registros`
+- Metrica: `casos` (Conteo de casos reportados en la base.)
+- Unidad: `casos`
 - Total: 795
 
 # Cobertura

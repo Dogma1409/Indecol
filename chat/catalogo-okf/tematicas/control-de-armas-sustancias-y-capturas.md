@@ -21,5 +21,5 @@ Categoria delictiva con 642.372 registros y 1.431.122 casos reportados entre 202
 
 # Metricas
 
-- `casos`: 1.431.122 casos (unidad: registros).
+- `casos`: 1.431.122 casos (unidad: casos).
 - `cantidad_incautada`: 5.153.232.091,51 gramos incautados.

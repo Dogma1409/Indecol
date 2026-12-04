@@ -6,7 +6,7 @@ tags: [indecol, siedco, delito, extorsion]
 x-indecol-tematica: DELITOS CONTRA BIENES Y RECURSOS
 x-indecol-tematica-slug: delitos-contra-bienes-y-recursos
 x-indecol-metrica: casos
-x-indecol-unidad: registros
+x-indecol-unidad: casos
 x-indecol-total: 74683
 x-indecol-registros: 64651
 x-indecol-desde: 2020
@@ -19,8 +19,8 @@ Delito de la tematica **DELITOS CONTRA BIENES Y RECURSOS** con 64.651 registros 
 
 # Metrica
 
-- Metrica: `casos` (Conteo de casos reportados (registros de la base).)
-- Unidad: `registros`
+- Metrica: `casos` (Conteo de casos reportados en la base.)
+- Unidad: `casos`
 - Total: 74.683
 
 # Cobertura

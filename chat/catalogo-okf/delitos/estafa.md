@@ -6,7 +6,7 @@ tags: [indecol, siedco, delito, estafa]
 x-indecol-tematica: DELITOS CONTRA BIENES Y RECURSOS
 x-indecol-tematica-slug: delitos-contra-bienes-y-recursos
 x-indecol-metrica: casos
-x-indecol-unidad: registros
+x-indecol-unidad: casos
 x-indecol-total: 602821
 x-indecol-registros: 265584
 x-indecol-desde: 2020
@@ -19,8 +19,8 @@ Delito de la tematica **DELITOS CONTRA BIENES Y RECURSOS** con 265.584 registros
 
 # Metrica
 
-- Metrica: `casos` (Conteo de casos reportados (registros de la base).)
-- Unidad: `registros`
+- Metrica: `casos` (Conteo de casos reportados en la base.)
+- Unidad: `casos`
 - Total: 602.821
 
 # Cobertura

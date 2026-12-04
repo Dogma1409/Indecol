@@ -6,7 +6,7 @@ tags: [indecol, siedco, delito, contra-administracion-publica]
 x-indecol-tematica: GESTION Y FUNCION PUBLICA
 x-indecol-tematica-slug: gestion-y-funcion-publica
 x-indecol-metrica: casos
-x-indecol-unidad: registros
+x-indecol-unidad: casos
 x-indecol-total: 122468
 x-indecol-registros: 80276
 x-indecol-desde: 2020
@@ -19,8 +19,8 @@ Delito de la tematica **GESTION Y FUNCION PUBLICA** con 80.276 registros y 122.4
 
 # Metrica
 
-- Metrica: `casos` (Conteo de casos reportados (registros de la base).)
-- Unidad: `registros`
+- Metrica: `casos` (Conteo de casos reportados en la base.)
+- Unidad: `casos`
 - Total: 122.468
 
 # Cobertura

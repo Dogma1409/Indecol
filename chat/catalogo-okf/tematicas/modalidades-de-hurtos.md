@@ -26,4 +26,4 @@ Categoria delictiva con 1.462.097 registros y 2.846.393 casos reportados entre 2
 
 # Metricas
 
-- `casos`: 2.846.393 casos (unidad: registros).
+- `casos`: 2.846.393 casos (unidad: casos).

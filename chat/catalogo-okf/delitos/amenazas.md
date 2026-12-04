@@ -6,7 +6,7 @@ tags: [indecol, siedco, delito, amenazas]
 x-indecol-tematica: DELITOS CONTRA LA VIDA E INTEGRIDAD
 x-indecol-tematica-slug: delitos-contra-la-vida-e-integridad
 x-indecol-metrica: casos
-x-indecol-unidad: registros
+x-indecol-unidad: casos
 x-indecol-total: 378285
 x-indecol-registros: 205679
 x-indecol-desde: 2020
@@ -19,8 +19,8 @@ Delito de la tematica **DELITOS CONTRA LA VIDA E INTEGRIDAD** con 205.679 regist
 
 # Metrica
 
-- Metrica: `casos` (Conteo de casos reportados (registros de la base).)
-- Unidad: `registros`
+- Metrica: `casos` (Conteo de casos reportados en la base.)
+- Unidad: `casos`
 - Total: 378.285
 
 # Cobertura

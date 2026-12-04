@@ -7,7 +7,7 @@ runtime: duckdb
 parameters: []
 executor: { resource: /fuente/hecho.md, receipt: "['sql', 'total']" }
 attester: { resource: /fuente/hecho.md }
-generated: { by: scripts/generar_catalogo_okf.py, at: "2026-11-28T16:19:53Z" }
+generated: { by: scripts/generar_catalogo_okf.py, at: "2026-12-04T18:40:34Z" }
 status: stable
 x-indecol-metrica: cantidad_incautada
 x-indecol-unidad: gramos

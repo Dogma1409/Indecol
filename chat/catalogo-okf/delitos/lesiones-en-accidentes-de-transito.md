@@ -6,7 +6,7 @@ tags: [indecol, siedco, delito, lesiones-en-accidentes-de-transito]
 x-indecol-tematica: VEHICULOS Y TRANSITO
 x-indecol-tematica-slug: vehiculos-y-transito
 x-indecol-metrica: casos
-x-indecol-unidad: registros
+x-indecol-unidad: casos
 x-indecol-total: 296880
 x-indecol-registros: 155999
 x-indecol-desde: 2020
@@ -19,8 +19,8 @@ Delito de la tematica **VEHICULOS Y TRANSITO** con 155.999 registros y 296.880 c
 
 # Metrica
 
-- Metrica: `casos` (Conteo de casos reportados (registros de la base).)
-- Unidad: `registros`
+- Metrica: `casos` (Conteo de casos reportados en la base.)
+- Unidad: `casos`
 - Total: 296.880
 
 # Cobertura

@@ -6,7 +6,7 @@ tags: [indecol, siedco, delito, motocicletas-recuperadas]
 x-indecol-tematica: VEHICULOS Y TRANSITO
 x-indecol-tematica-slug: vehiculos-y-transito
 x-indecol-metrica: casos
-x-indecol-unidad: registros
+x-indecol-unidad: casos
 x-indecol-total: 103738
 x-indecol-registros: 61571
 x-indecol-desde: 2020
@@ -19,8 +19,8 @@ Delito de la tematica **VEHICULOS Y TRANSITO** con 61.571 registros y 103.738 ca
 
 # Metrica
 
-- Metrica: `casos` (Conteo de casos reportados (registros de la base).)
-- Unidad: `registros`
+- Metrica: `casos` (Conteo de casos reportados en la base.)
+- Unidad: `casos`
 - Total: 103.738
 
 # Cobertura
