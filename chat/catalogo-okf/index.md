@@ -5,21 +5,21 @@ description: "Tematicas, delitos y metricas de los datos SIEDCO 2020-2026. Use i
 ---
 # Catalogos tematicos
 
-Delitos de 9 tematicas con 4.362.104 registros,
+Delitos de 9 tematicas con 4.410.301 registros,
 de 2020 a 2026. Usa este catalogo para ubicar la tematica
 y el delito de una pregunta; para el detalle usa SQL contra la base.
 
 # Tematicas
 
-* [CONTROL DE ARMAS, SUSTANCIAS Y CAPTURAS](tematicas/control-de-armas-sustancias-y-capturas.md) - 642.372 registros, 3 delitos, 1.431.122 casos.
-* [DELITOS CONTRA BIENES Y RECURSOS](tematicas/delitos-contra-bienes-y-recursos.md) - 332.280 registros, 3 delitos, 679.654 casos.
-* [DELITOS CONTRA LA VIDA E INTEGRIDAD](tematicas/delitos-contra-la-vida-e-integridad.md) - 1.275.130 registros, 6 delitos, 2.468.769 casos.
-* [DELITOS INFORMATICOS Y PROPIEDAD INTELECTUAL](tematicas/delitos-informaticos-y-propiedad-intelectual.md) - 239.436 registros, 2 delitos, 415.842 casos.
-* [GESTION Y FUNCION PUBLICA](tematicas/gestion-y-funcion-publica.md) - 102.612 registros, 2 delitos, 153.356 casos.
-* [LIBERTAD, MOVILIDAD HUMANA Y SECUESTROS](tematicas/libertad-movilidad-humana-y-secuestros.md) - 3.005 registros, 4 delitos, 3.983 casos.
-* [MODALIDADES DE HURTOS](tematicas/modalidades-de-hurtos.md) - 1.462.097 registros, 8 delitos, 2.846.393 casos.
-* [PROTECCION AMBIENTAL Y ANIMAL](tematicas/proteccion-ambiental-y-animal.md) - 25.538 registros, 2 delitos, 29.297 casos.
-* [VEHICULOS Y TRANSITO](tematicas/vehiculos-y-transito.md) - 279.634 registros, 4 delitos, 477.351 casos.
+* [CONTROL DE ARMAS, SUSTANCIAS Y CAPTURAS](tematicas/control-de-armas-sustancias-y-capturas.md) - 652.441 registros, 3 delitos, 1.448.310 casos.
+* [DELITOS CONTRA BIENES Y RECURSOS](tematicas/delitos-contra-bienes-y-recursos.md) - 335.382 registros, 3 delitos, 684.701 casos.
+* [DELITOS CONTRA LA VIDA E INTEGRIDAD](tematicas/delitos-contra-la-vida-e-integridad.md) - 1.289.221 registros, 6 delitos, 2.494.061 casos.
+* [DELITOS INFORMATICOS Y PROPIEDAD INTELECTUAL](tematicas/delitos-informaticos-y-propiedad-intelectual.md) - 243.088 registros, 2 delitos, 422.879 casos.
+* [GESTION Y FUNCION PUBLICA](tematicas/gestion-y-funcion-publica.md) - 104.153 registros, 2 delitos, 155.567 casos.
+* [LIBERTAD, MOVILIDAD HUMANA Y SECUESTROS](tematicas/libertad-movilidad-humana-y-secuestros.md) - 3.076 registros, 4 delitos, 4.066 casos.
+* [MODALIDADES DE HURTOS](tematicas/modalidades-de-hurtos.md) - 1.473.889 registros, 8 delitos, 2.870.015 casos.
+* [PROTECCION AMBIENTAL Y ANIMAL](tematicas/proteccion-ambiental-y-animal.md) - 25.768 registros, 2 delitos, 29.561 casos.
+* [VEHICULOS Y TRANSITO](tematicas/vehiculos-y-transito.md) - 283.283 registros, 4 delitos, 484.131 casos.
 
 # Fuente
 

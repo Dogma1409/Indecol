@@ -1,27 +1,27 @@
 ---
 type: Metric
 title: Estafa
-description: "Estafa (casos) en DELITOS CONTRA BIENES Y RECURSOS, 265.584 registros entre 2020 y 2026."
+description: "Estafa (casos) en DELITOS CONTRA BIENES Y RECURSOS, 267.306 registros entre 2020 y 2026."
 tags: [indecol, siedco, delito, estafa]
 x-indecol-tematica: DELITOS CONTRA BIENES Y RECURSOS
 x-indecol-tematica-slug: delitos-contra-bienes-y-recursos
 x-indecol-metrica: casos
 x-indecol-unidad: casos
-x-indecol-total: 602821
-x-indecol-registros: 265584
+x-indecol-total: 606186
+x-indecol-registros: 267306
 x-indecol-desde: 2020
 x-indecol-hasta: 2026
 x-indecol-sinonimos: [estafa, estafas, engaño, fraude, estafa digital]
 ---
 # ESTAFA
 
-Delito de la tematica **DELITOS CONTRA BIENES Y RECURSOS** con 265.584 registros y 602.821 casos entre 2020 y 2026.
+Delito de la tematica **DELITOS CONTRA BIENES Y RECURSOS** con 267.306 registros y 606.186 casos entre 2020 y 2026.
 
 # Metrica
 
 - Metrica: `casos` (Conteo de casos reportados en la base.)
 - Unidad: `casos`
-- Total: 602.821
+- Total: 606.186
 
 # Cobertura
 

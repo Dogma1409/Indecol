@@ -7,17 +7,17 @@ runtime: duckdb
 parameters: []
 executor: { resource: /fuente/hecho.md, receipt: "['sql', 'total']" }
 attester: { resource: /fuente/hecho.md }
-generated: { by: scripts/generar_catalogo_okf.py, at: "2026-12-04T18:40:34Z" }
+generated: { by: scripts/generar_catalogo_okf.py, at: "2026-12-04T21:19:04Z" }
 status: stable
 x-indecol-metrica: cantidad_incautada
 x-indecol-unidad: gramos
-x-indecol-total: 5153232091.51
+x-indecol-total: 5301113980.65
 ---
 # Total nacional de gramos incautados
 
 Suma de la columna `cantidad_incautada` sobre toda la base SIEDCO.
 
-Valor: **5.153.232.091,51** gramos.
+Valor: **5.301.113.980,65** gramos.
 
 # Computation
 

@@ -1,27 +1,27 @@
 ---
 type: Metric
 title: Hurto a Comercio
-description: "Hurto a Comercio (casos) en MODALIDADES DE HURTOS, 169.761 registros entre 2020 y 2026."
+description: "Hurto a Comercio (casos) en MODALIDADES DE HURTOS, 173.117 registros entre 2020 y 2026."
 tags: [indecol, siedco, delito, hurto-a-comercio]
 x-indecol-tematica: MODALIDADES DE HURTOS
 x-indecol-tematica-slug: modalidades-de-hurtos
 x-indecol-metrica: casos
 x-indecol-unidad: casos
-x-indecol-total: 260089
-x-indecol-registros: 169761
+x-indecol-total: 265502
+x-indecol-registros: 173117
 x-indecol-desde: 2020
 x-indecol-hasta: 2026
 x-indecol-sinonimos: [hurto a comercio, robo en tienda, robos en tiendas, hurto en tienda, robo en comercio, hurto en comercios, robo de negocio]
 ---
 # HURTO A COMERCIO
 
-Delito de la tematica **MODALIDADES DE HURTOS** con 169.761 registros y 260.089 casos entre 2020 y 2026.
+Delito de la tematica **MODALIDADES DE HURTOS** con 173.117 registros y 265.502 casos entre 2020 y 2026.
 
 # Metrica
 
 - Metrica: `casos` (Conteo de casos reportados en la base.)
 - Unidad: `casos`
-- Total: 260.089
+- Total: 265.502
 
 # Cobertura
 

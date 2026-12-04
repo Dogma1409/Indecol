@@ -3,16 +3,16 @@ type: Dataset
 title: Base SIEDCO (hecho.csv)
 description: Base de solo lectura con los hechos delictivos de Colombia 2020-2026.
 tags: [indecol, siedco, fuente]
-x-indecol-sha256: 9978ea9799f500141702d6a93fed0918786e4a869027f394fc2e7e61ef5f850b
-x-indecol-bytes: 810610702
-x-indecol-registros: 4362104
+x-indecol-sha256: 11d7bcbcdd9717362c36340b98070c5207581d9afd2dbca8644bbc178017e4ca
+x-indecol-bytes: 819749545
+x-indecol-registros: 4410301
 x-indecol-desde: 2020
 x-indecol-hasta: 2026
 sources: ["{'id': 'siedco', 'resource': '/DataBase/hecho.csv', 'title': 'hecho.csv (copia local, no versionada)'}"]
 ---
 # Base SIEDCO
 
-Archivo `DataBase/hecho.csv` con 4.362.104 registros y 34 delitos, de 2020 a 2026.
+Archivo `DataBase/hecho.csv` con 4.410.301 registros y 34 delitos, de 2020 a 2026.
 
 # Reglas de suma
 
@@ -51,8 +51,8 @@ vehiculos y armas, y produce un numero sin significado.
 
 # Integridad
 
-- sha256: `9978ea9799f500141702d6a93fed0918786e4a869027f394fc2e7e61ef5f850b`
-- Bytes: 810.610.702
-- Modificado: 2026-11-24T15:31-05:00
+- sha256: `11d7bcbcdd9717362c36340b98070c5207581d9afd2dbca8644bbc178017e4ca`
+- Bytes: 819.749.545
+- Modificado: 2026-12-04T16:17-05:00
 
 Este archivo NUNCA se sube al repositorio: vive en `.gitignore`.
