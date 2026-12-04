@@ -232,7 +232,7 @@ class Catalogo:
             "- casos (unidad: registros) -> SUM(CAST(casos AS DOUBLE))",
             "- cantidad_incautada (unidad: gramos) -> SUM(CAST(cantidad_incautada AS DOUBLE))",
             "",
-            "COLUMNAS DE DataBase/hecho.csv: tematica, delito, año, mes, departamento,",
+            "COLUMNAS DE DataBase/Delitos_final.csv: tematica, delito, año, mes, departamento,",
             "codigo_dane, municipio, edad, genero, zona, dia, descripcion_conducta,",
             "cantidad, region, clase_sitio, clase_bien, unidad, armas_medios, tipo_bien,",
             "vehiculo, casos, cantidad_incautada",

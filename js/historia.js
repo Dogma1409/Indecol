@@ -23,12 +23,17 @@ function historiaDelictiva(){
   if(!delito)return null;
   if(usaIncautaciones(delito)){
    const peso=fmtData(toneladas(INCAUTACIONES.grams));
-   return{titulo:"Incautado",valor:`${peso} toneladas`,corto:`${peso} t incautadas`,texto:`${peso} toneladas incautadas`};
+   return{titulo:"Incautado",valor:`${peso} toneladas`,corto:`${peso} ton`,texto:`${peso} toneladas incautadas`};
   }
   const valor=fmtData(casos(delito));
   return{titulo:"Casos",valor,corto:valor,texto:`${valor} casos`};
  };
  const sinMovimiento=()=>movimientoReducido.matches;
+ // parte de los casos 2020–2026 (sin la incautación, que se mide en toneladas)
+ const casosDe=item=>{const delito=delitos.get(item.nombre);return delito&&!usaIncautaciones(delito)?casos(delito):0};
+ const casosTotales=lista.reduce((suma,item)=>suma+casosDe(item),0);
+ const parteDe=miembros=>porcentaje(miembros.reduce((suma,item)=>suma+casosDe(item),0),casosTotales);
+ const parteCorta=item=>{const delito=delitos.get(item.nombre);return !delito?"":usaIncautaciones(delito)?cantidad(item.nombre).corto:parteDe([item])};
 
  // ---- desplazamiento hasta una parte, dejando libre el menú y el índice ----
  const indice=porId("hdIndice");
@@ -116,7 +121,7 @@ function historiaDelictiva(){
  });
 
  // ---- diagrama: abanicos por origen y un bloque para los que siguen igual sin ramas ----
- const botonCategoria=(item,clase="")=>`<button type="button" class="${clase} hd-${item.tipo}" data-numero="${item.numero}" aria-expanded="false" aria-controls="hdDetalle" aria-label="${htmlSeguro(`${item.nombre}: ${etiqueta(item.tipo)}, surge de ${item.origen}`)}">${htmlSeguro(item.nombre)}</button>`;
+ const botonCategoria=(item,clase="",conParte=false)=>`<button type="button" class="${clase} hd-${item.tipo}" data-numero="${item.numero}" aria-expanded="false" aria-controls="hdDetalle" aria-label="${htmlSeguro(`${item.nombre}: ${etiqueta(item.tipo)}, surge de ${item.origen}${conParte&&parteCorta(item)?`, ${parteCorta(item)}${parteCorta(item).endsWith("%")?" de los casos":""}`:""}`)}">${conParte?`<span>${htmlSeguro(item.nombre)}</span><small class="hd-parte${parteCorta(item).endsWith("%")?"":" hd-ton"}">${parteCorta(item)}</small>`:htmlSeguro(item.nombre)}</button>`;
  const sinRamas=([,numeros,fuera])=>!fuera&&numeros.length===1&&categorias.get(numeros[0]).tipo==="mantiene";
  // las categorías de una fila tienen igual alto, así cada curva termina en el centro de la suya
  const fila=([origen,numeros,fuera])=>{
@@ -126,14 +131,14 @@ function historiaDelictiva(){
    return `<path class="hd-${categorias.get(numero).tipo}" data-numero="${numero}" d="M0,${inicio} C50,${inicio} 50,${y} 100,${y}"/>`;
   }).join("");
   return `<li class="hd-origen${fuera?" es-fuera":""}">
-   <b>${htmlSeguro(origen)}</b>
+   <b>${htmlSeguro(origen)}<small class="hd-parte">${parteDe(numeros.map(numero=>categorias.get(numero)))} de los casos</small></b>
    <i><svg viewBox="0 0 100 ${alto}" preserveAspectRatio="none" aria-hidden="true">${curvas}</svg></i>
-   <ul>${numeros.map(numero=>`<li>${botonCategoria(categorias.get(numero))}</li>`).join("")}</ul>
+   <ul>${numeros.map(numero=>`<li>${botonCategoria(categorias.get(numero),"",true)}</li>`).join("")}</ul>
   </li>`;
  };
  const iguales=datos.origenes.filter(sinRamas);
  mapa.innerHTML=datos.origenes.filter(item=>!item[2]&&!sinRamas(item)).map(fila).join("")
-  +`<li class="hd-iguales"><b>${iguales.length} delitos siguen igual, sin ramas</b><ul>${iguales.map(([,numeros])=>`<li>${botonCategoria(categorias.get(numeros[0]))}</li>`).join("")}</ul></li>`
+  +`<li class="hd-iguales"><b>${iguales.length} delitos siguen igual, sin ramas</b><ul>${iguales.map(([,numeros])=>`<li>${botonCategoria(categorias.get(numeros[0]),"",true)}</li>`).join("")}</ul></li>`
   +datos.origenes.filter(item=>item[2]).map(fila).join("");
  // filtro por tipo de cambio
  const filtro=porId("hdFiltro");
@@ -284,17 +289,59 @@ function historiaDelictiva(){
  pagina.querySelectorAll("[data-hd-leyenda]").forEach(leyenda=>{
   leyenda.innerHTML=tipos.map(tipo=>`<li class="hd-${tipo}">${etiqueta(tipo)}</li>`).join("");
  });
+ // cada familia y cada color dicen qué parte de los casos suman; al tocarlos se abre la lista de sus delitos
  const familias=datos.familias.map(nombre=>{
   const miembros=lista.filter(item=>item.familia===nombre);
-  return{nombre,total:miembros.length,partes:tipos.map(tipo=>({tipo,valor:miembros.filter(item=>item.tipo===tipo).length})).filter(parte=>parte.valor)};
+  return{nombre,miembros,total:miembros.length,partes:tipos.map(tipo=>({tipo,miembros:miembros.filter(item=>item.tipo===tipo)}))
+   .filter(parte=>parte.miembros.length).map(parte=>({...parte,valor:parte.miembros.length}))};
  });
  const mayor=Math.max(...familias.map(familia=>familia.total));
- porId("hdFamilias").innerHTML=familias.map(familia=>{
-  const resumen=familia.partes.map(parte=>`${etiqueta(parte.tipo)}: ${parte.valor}`).join(", ");
-  return `<li><span>${htmlSeguro(familia.nombre)}</span>
-   <div><i role="img" aria-label="${htmlSeguro(`${familia.total} en total. ${resumen}`)}" style="width:${familia.total/mayor*100}%">${familia.partes.map(parte=>`<em class="hd-${parte.tipo}" style="flex:${parte.valor}" title="${etiqueta(parte.tipo)}: ${parte.valor}">${parte.valor}</em>`).join("")}</i></div>
-   <strong>${familia.total}</strong></li>`;
+ const contenedorFamilias=porId("hdFamilias");
+ contenedorFamilias.innerHTML=familias.map((familia,f)=>{
+  const resumen=familia.partes.map(parte=>`${etiqueta(parte.tipo)}: ${parte.valor} (${parteDe(parte.miembros)} de los casos)`).join(", ");
+  return `<li><button type="button" class="hd-fam-nombre" data-familia="${f}" aria-expanded="false" aria-controls="hdFam${f}">${htmlSeguro(familia.nombre)}</button>
+   <div><i role="group" aria-label="${htmlSeguro(`${familia.total} delitos, ${parteDe(familia.miembros)} de los casos. ${resumen}`)}" style="width:${familia.total/mayor*100}%">${familia.partes.map(parte=>`<button type="button" class="hd-${parte.tipo}" style="flex:${parte.valor}" data-familia="${f}" data-tipo="${parte.tipo}" aria-expanded="false" aria-controls="hdFam${f}" title="${htmlSeguro(`${etiqueta(parte.tipo)}: ${parte.valor} ${parte.valor===1?"delito":"delitos"} · ${parteDe(parte.miembros)} de los casos`)}" aria-label="${htmlSeguro(`${etiqueta(parte.tipo)}: ${parte.valor} ${parte.valor===1?"delito":"delitos"}, ${parteDe(parte.miembros)} de los casos. Ver cuáles`)}">${parte.valor}</button>`).join("")}</i></div>
+   <strong>${familia.total}<small>${parteDe(familia.miembros)} de los casos</small></strong>
+   <div class="hd-fam-lista" id="hdFam${f}" hidden></div></li>`;
  }).join("");
+ const listaFamilia=(familia,tipo)=>{
+  const grupos=familia.partes.filter(parte=>!tipo||parte.tipo===tipo);
+  return `<p class="hd-fam-titulo"><b>${htmlSeguro(familia.nombre)}</b>${tipo?` · ${etiqueta(tipo)}`:""}. Porcentaje sobre los ${fmtData(casosTotales)} casos ${periodoCasos}.${tipo&&familia.partes.length>1?` <button type="button" class="hd-fam-todos" data-familia="${familias.indexOf(familia)}">Ver toda la familia</button>`:""}</p>
+   <button type="button" class="hd-fam-cerrar" aria-label="Cerrar la lista">✕ Cerrar</button>
+   ${grupos.map(parte=>`<div class="hd-fam-grupo hd-${parte.tipo}"><span class="hd-tipo">${etiqueta(parte.tipo)} · ${parte.valor}</span><ul>${parte.miembros.map(item=>{
+    const delito=delitos.get(item.nombre),dato=cantidad(item.nombre);
+    const detalle=!delito?"sin casos en la base":usaIncautaciones(delito)?`${dato.valor} (no suma casos)`:`${dato.valor} casos · ${porcentaje(casosDe(item),casosTotales)}`;
+    return `<li>${enlace(item.nombre)}<em>${detalle}</em>${item.origen&&item.origen!==item.nombre?`<small>Surge de: ${htmlSeguro(item.origen)}</small>`:""}</li>`;
+   }).join("")}</ul></div>`).join("")}`;
+ };
+ const abrirFamilia=(indice,tipo)=>{
+  const panel=porId(`hdFam${indice}`),clave=`${indice}|${tipo||""}`;
+  const abierto=!panel.hidden&&panel.dataset.clave===clave;
+  contenedorFamilias.querySelectorAll(".hd-fam-lista").forEach(otro=>{otro.hidden=true;otro.dataset.clave=""});
+  contenedorFamilias.querySelectorAll("[aria-expanded]").forEach(boton=>boton.setAttribute("aria-expanded","false"));
+  if(abierto)return;
+  panel.innerHTML=listaFamilia(familias[indice],tipo);
+  panel.dataset.clave=clave;
+  panel.hidden=false;
+  contenedorFamilias.querySelector(tipo?`button[data-familia="${indice}"][data-tipo="${tipo}"]`:`.hd-fam-nombre[data-familia="${indice}"]`).setAttribute("aria-expanded","true");
+ };
+ contenedorFamilias.addEventListener("click",evento=>{
+  if(evento.target.closest(".hd-fam-cerrar")){cerrarFamilia(true);return}
+  const boton=evento.target.closest("button[data-familia]");
+  if(boton)abrirFamilia(+boton.dataset.familia,boton.dataset.tipo||"");
+ });
+ // cierra la lista abierta; con el teclado, el foco vuelve al botón que la abrió
+ function cerrarFamilia(devolverFoco){
+  const panel=contenedorFamilias.querySelector(".hd-fam-lista:not([hidden])");
+  if(!panel)return;
+  const origen=contenedorFamilias.querySelector('[aria-expanded="true"]');
+  panel.hidden=true;panel.dataset.clave="";
+  origen?.setAttribute("aria-expanded","false");
+  if(devolverFoco)origen?.focus({preventScroll:true});
+ }
+ document.addEventListener("keydown",evento=>{
+  if(evento.key==="Escape"&&pagina.classList.contains("active")&&contenedorFamilias.contains(document.activeElement))cerrarFamilia(true);
+ });
 
  // ---- casos de la base por tipo de cambio ----
  const colores={mantiene:"#203D56",divide:"#B2604C",nuevo:"#4F7A68",operativo:"#C88E3A"};

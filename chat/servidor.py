@@ -5,7 +5,7 @@ Flujo de POST /preguntar:
   1. Se ubica tematica/delito/metrica con el catalogo OKF (sin tocar la base).
   2. Si el total ya esta en el catalogo, se responde desde ahi.
   3. Si hace falta detalle, el modelo genera SQL; se valida en codigo y se
-     ejecuta con DuckDB sobre DataBase/hecho.csv en solo lectura.
+     ejecuta con DuckDB sobre DataBase/Delitos_final.csv en solo lectura.
   4. Se responde en espanol con el numero exacto, la consulta usada y la
      fuente (hash del manifiesto).
 
@@ -37,7 +37,7 @@ RUTA_CATALOGO = Path(
     os.environ.get("INDECOL_CATALOGO", RAIZ / "chat" / "catalogo-okf")
 )
 RUTA_BASE = Path(
-    os.environ.get("INDECOL_BASE", RAIZ / "DataBase" / "hecho.csv")
+    os.environ.get("INDECOL_BASE", RAIZ / "DataBase" / "Delitos_final.csv")
 )
 # Cargar la base en memoria al arrancar: medido 0.01 s por consulta frente a
 # 2.7 s leyendo el CSV. Poner INDECOL_EN_MEMORIA=0 para leerlo del disco.
@@ -139,9 +139,10 @@ def _fmt_numero(valor: Any) -> str:
         numero = float(valor)
     except (TypeError, ValueError):
         return str(valor)
-    if numero.is_integer():
-        return f"{int(numero):,}".replace(",", ".")
-    return f"{numero:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    # El sitio muestra enteros; una cantidad pequena no puede verse como 0.
+    if 0 < numero < 0.5:
+        return "<1"
+    return f"{round(numero):,}".replace(",", ".")
 
 
 def _es_numerico(valor: Any) -> bool:
@@ -199,7 +200,7 @@ def _detectar_metrica(pregunta: str) -> str:
     return "casos"
 
 
-# Los 34 valores EXACTOS de la columna `departamento` en DataBase/hecho.csv
+# Los 34 valores EXACTOS de la columna `departamento` en DataBase/Delitos_final.csv
 # (verificados contra la base: sin tildes, 'BOGOTA D.C' sin punto final,
 # 'GUAJIRA' sin el prefijo 'LA', y 'NO REPORTADO' como valor propio).
 DEPARTAMENTOS = [
@@ -350,7 +351,7 @@ Respondes SIEMPRE con un unico objeto JSON, sin texto alrededor:
 REGLAS DE SQL (obligatorias):
 - Solo SELECT. Una sola sentencia. Terminada en punto y coma opcional.
 - SIEMPRE con LIMIT (maximo 100).
-- La tabla es read_csv_auto('DataBase/hecho.csv', header=true, all_varchar=true).
+- La tabla es read_csv_auto('DataBase/Delitos_final.csv', header=true, all_varchar=true).
 - Las columnas de texto van entre comillas DOBLES: anio se escribe asi \
 WHERE \"año\" = '2024'. Ojo: con comillas simples ('año') DuckDB lo \
 toma como una CONSTANTE de texto, no como una columna, y la consulta \
@@ -369,7 +370,7 @@ el acento, usa CAST(\"año\" AS VARCHAR) = '2024'.
 Ejemplo de respuesta valida:
 {"respuesta":"En 2024 hubo 316.172 casos de hurto a personas.","numero":316172,\
 "unidad":"registros","sql":"SELECT SUM(CAST(casos AS DOUBLE)) FROM \
-read_csv_auto('DataBase/hecho.csv', header=true, all_varchar=true) \
+read_csv_auto('DataBase/Delitos_final.csv', header=true, all_varchar=true) \
 WHERE delito = 'HURTO A PERSONAS' AND CAST(\"año\" AS VARCHAR) = '2024' LIMIT 1",\
 "conceptos_okf":["delitos/hurto-a-personas.md"]}
 """
@@ -456,7 +457,7 @@ def _sql_en_papel(pregunta: str, catalogo: mod_catalogo.Catalogo) -> str:
     municipio = _detectar_municipio(pregunta)
     metrica = _detectar_metrica(pregunta)
     columna = "casos" if metrica == "casos" else "cantidad_incautada"
-    fuente = "read_csv_auto('DataBase/hecho.csv', header=true, all_varchar=true)"
+    fuente = "read_csv_auto('DataBase/Delitos_final.csv', header=true, all_varchar=true)"
 
     condiciones = []
     if delito:

@@ -2,7 +2,7 @@
 
 Chatbot que responde preguntas sobre los datos delictivos de Colombia
 (SIEDCO 2020-2026) usando el **mismo** dataset que consume la web:
-`DataBase/hecho.csv` (4.362.104 registros, sin duplicados).
+`DataBase/Delitos_final.csv` (4.362.104 registros, sin duplicados).
 
 ## Como funciona
 
@@ -14,7 +14,7 @@ Chatbot que responde preguntas sobre los datos delictivos de Colombia
    todo el catalogo.
 3. Si el total ya esta en el catalogo, responde desde ahi **sin tocar la base**.
 4. Si hace falta detalle (municipio, mes, perfil), genera SQL y se ejecuta
-   con DuckDB sobre `hecho.csv`, en solo lectura.
+   con DuckDB sobre `Delitos_final.csv`, en solo lectura.
 
 La validacion del SQL es **en codigo**, no se confia en el modelo:
 
@@ -160,7 +160,7 @@ RAM) porque 2,7 s por pregunta se nota en la web. Para leer siempre del disco:
 INDECOL_EN_MEMORIA=0
 ```
 
-**Ninguna de las dos opciones modifica `hecho.csv` ni su ruta.**
+**Ninguna de las dos opciones modifica `Delitos_final.csv` ni su ruta.**
 
 ## Variables de entorno
 
@@ -172,7 +172,7 @@ INDECOL_EN_MEMORIA=0
 | `LLM_TIMEOUT` | `60` | Segundos de espera al proveedor |
 | `LLM_MAX_TOKENS` | `1200` | Tokens maximos de la respuesta |
 | `INDECOL_CATALOGO` | `chat/catalogo-okf` | Ruta del catalogo OKF firmado |
-| `INDECOL_BASE` | `DataBase/hecho.csv` | Ruta de la base (solo lectura) |
+| `INDECOL_BASE` | `DataBase/Delitos_final.csv` | Ruta de la base (solo lectura) |
 | `INDECOL_EN_MEMORIA` | `1` | Cargar la base en memoria al arrancar |
 
 ## Regenerar el catalogo
