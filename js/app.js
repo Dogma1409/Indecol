@@ -1,5 +1,17 @@
 const DELITOS=[];
-const norm=value=>String(value??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+// quitar tildes a un nombre es lento y la página repite siempre los mismos: cada uno se calcula una vez
+const textosNormalizados=new Map(),clavesDepartamento=new Map();
+const norm=value=>{
+ const texto=String(value??"");
+ let limpio=textosNormalizados.get(texto);
+ if(limpio===undefined){
+  limpio=texto.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  textosNormalizados.set(texto,limpio);
+ }
+ return limpio;
+};
+const formatoNumero=new Intl.NumberFormat("es-CO",{maximumFractionDigits:0});
+const compararTexto=new Intl.Collator("es").compare;
 const reduce=false;
 const dvMain=document.getElementById("dvMain"),dvNav=document.getElementById("dvNav"),dvQ=document.getElementById("dvQ"),dvSide=document.getElementById("dvSide"),dvTg=document.getElementById("dvTg");
 dvNav.innerHTML='<p class="dv-vacio" id="dvNo" hidden>No hay resultados para esa búsqueda.</p>';
@@ -16,7 +28,7 @@ dvQ.addEventListener("input",()=>{
 });
 dvTg.addEventListener("click",()=>{const open=dvSide.classList.toggle("open");dvTg.setAttribute("aria-expanded",String(open))});
 const CATALOGO=window.INDECOL_CATALOGO;
-if(!CATALOGO)throw new Error("No se pudo cargar assets/data/catalogo.js. Genera el catálogo desde DataBase/Delitos_final.csv.");
+if(!CATALOGO)throw new Error("No se pudo cargar assets/data/catalogo.js. Genera el catálogo desde DataBase/Hecho_Final.csv.");
 const CATEGORIAS=CATALOGO.categories;
 // ===== nombres para mostrar: la base viene en mayúsculas y sin tildes =====
 const NOMBRES_CATALOGO={
@@ -41,7 +53,7 @@ const NOMBRES_CATALOGO={
  "Lesiones en Accidentes de Transito":"Lesiones en accidentes de tránsito","Motocicletas Recuperadas":"Motocicletas recuperadas"
 };
 const sinTildes=texto=>texto.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase();
-const PALABRAS_CON_TILDE=new Map("Acacías Acandí Achí Águila Agustín Albán Alcalá Alejandría Amagá Andalucía Andaquíes Andrés Ángel Angelópolis Anorí Anzá Anzoátegui Apartadó Apía Apicalá Ariguaní Arbeláez Atlántico Bagadó Bahía Bajirá Baudó Belalcázar Belén Beltrán Berrío Betéitiva Bogotá Bojacá Bojayá Bolívar Boyacá Briceño Buriticá Busbanzá Cáceres Cáchira Cácota Caguán Cajibío Cajicá Calarcá Cañasgordas Cantón Caparrapí Cáqueza Caquetá Caracolí Carcasí Carreño Carurú Cereté Cértegui Chachagüí Chaguaní Chairá Chalán Chámeza Charalá Chía Chigorodó Chinácota Chinchiná Chinú Chipatá Chiquinquirá Chíquiza Chiriguaná Chitagá Chivatá Choachí Chocó Chocontá Chucurí Ciénaga Ciénega Cocorná Colón Colosó Cómbita Concepción Consacá Contratación Convención Córdoba Córdobas Covarachía Coveñas Cristóbal Cubará Cucunubá Cúcuta Cuítiva Curití Curumaní Darién Distracción Ebéjico Elías Entrerríos Facatativá Florián Fómeque Fundación Fúquene Fusagasugá Gachalá Gachancipá Gachantivá Gachetá Gaitán Galán Gámbita Gámeza Garzón Génova Girón Gómez González Guacarí Guachené Guachetá Gualmatán Guapí Guapotá Guatapé Guataquí Guática Guavatá Guayatá Güepsa Güicán Gutiérrez Guzmán Hacarí Herrán Ibagué Imués Inírida Inzá Íquira Iró Itagüí Jambaló Jamundí Jardín Jericó Jerónimo Jerusalén Jesús Joaquín Jordán José Junín Juradó Landázuri Leguízamo Lejanías Lérida Líbano Lloró López Lucía Magangué Magüí Málaga Manatí Maní Mapiripán María Maripí Martín Matías Medellín Milán Mistrató Mitú Mompós Monguí Moniquirá Moñitos Montañita Montelíbano Montería Murindó Mutatá Nariño Nátaga Nechí Necoclí Nemocón Norosí Nóvita Nunchía Nuquí Ocaña Oicatá Opón Orocué Pácora Páez Páramo Patía Payán Peña Peñol Peñón Piendamó Pijiño Piñón Piojó Playón Popayán Potosí Pulí Puracé Purificación Purísima Quibdó Quinchía Quindío Quípama Ramiriquí Ráquira Repelón Retén Río Riofrío Rondón Rosalía Saboyá Sácama Sáchica Sahagún Saldaña Samacá Samaná Sampués Sandoná Santafé Sebastián Sesquilé Sibaté Simití Sincé Sipí Síquima Soatá Socotá Sofía Sonsón Sopetrán Sopó Soracá Sotaquirá Sotará Suárez Supatá Supía Suratá Susacón Sutamarchán Tablón Tadó Támesis Tarazá Tibaná Tibú Timaná Timbío Timbiquí Tinjacá Tocancipá Togüí Tolú Tomás Tópaga Topaipí Toribío Totoró Tubará Tuchín Tuluá Túquerres Turmequé Ubalá Ubaté Úmbita Umbría Unguía Unión Upía Urabá Uré Usiacurí Útica Valparaíso Vegachí Vélez Vianí Vigía Villagarzón Villagómez Villamaría Villapinzón Viotá Viracachá Yacopí Yalí Yolombó Yondó Zapayán Zenón Zetaquirá Zipacón Zipaquirá Guainía Vaupés Machetá Támara Asís".split(" ").map(palabra=>[sinTildes(palabra),palabra]));
+const PALABRAS_CON_TILDE=new Map("Acacías Acandí Achí Águila Agustín Albán Alcalá Alejandría Amagá Andalucía Andaquíes Andrés Ángel Angelópolis Anorí Anzá Anzoátegui Apartadó Apía Apicalá Ariguaní Arbeláez Atlántico Bagadó Bahía Bajirá Bárbara Baudó Belalcázar Belén Beltrán Berrío Betéitiva Bogotá Bojacá Bojayá Bolívar Boyacá Briceño Buriticá Busbanzá Cáceres Cáchira Cácota Caguán Cajibío Cajicá Calarcá Cañasgordas Cantón Caparrapí Cáqueza Caquetá Caracolí Carcasí Carreño Carurú Cereté Cértegui Chachagüí Chaguaní Chairá Chalán Chámeza Charalá Chía Chigorodó Chinácota Chinchiná Chinú Chipatá Chiquinquirá Chíquiza Chiriguaná Chitagá Chivatá Choachí Chocó Chocontá Chucurí Ciénaga Ciénega Cocorná Colón Colosó Cómbita Concepción Consacá Contratación Convención Córdoba Córdobas Covarachía Coveñas Cristóbal Cubará Cucunubá Cúcuta Cuítiva Curití Curumaní Darién Distracción Ebéjico Elías Entrerríos Facatativá Florián Fómeque Fundación Fúquene Fusagasugá Gachalá Gachancipá Gachantivá Gachetá Gaitán Galán Gámbita Gámeza Garzón Génova Girón Gómez González Guacarí Guachené Guachetá Gualmatán Guapí Guapotá Guatapé Guataquí Guática Guavatá Guayatá Güepsa Güicán Gutiérrez Guzmán Hacarí Herrán Ibagué Imués Inírida Inzá Íquira Iró Itagüí Jambaló Jamundí Jardín Jericó Jerónimo Jerusalén Jesús Joaquín Jordán José Junín Juradó Landázuri Leguízamo Lejanías Lérida Líbano Lloró López Lucía Magangué Magüí Málaga Manatí Maní Mapiripán María Maripí Martín Matías Medellín Milán Mistrató Mitú Mompós Monguí Moniquirá Moñitos Montañita Montelíbano Montería Murindó Mutatá Nariño Nátaga Nechí Necoclí Nemocón Norosí Nóvita Nunchía Nuquí Ocaña Oicatá Opón Orocué Pácora Páez Páramo Patía Payán Peña Peñol Peñón Piendamó Pijiño Piñón Piojó Playón Popayán Potosí Pulí Puracé Purificación Purísima Quibdó Quinchía Quindío Quípama Ramiriquí Ráquira Repelón Retén Río Riofrío Rondón Rosalía Saboyá Sácama Sáchica Sahagún Saldaña Samacá Samaná Sampués Sandoná Santafé Sebastián Sesquilé Sibaté Simití Sincé Sipí Síquima Soatá Socotá Sofía Sonsón Sopetrán Sopó Soracá Sotaquirá Sotará Suárez Supatá Supía Suratá Susacón Sutamarchán Tablón Tadó Támesis Tarazá Tibaná Tibú Timaná Timbío Timbiquí Tinjacá Tocancipá Togüí Tolú Tomás Tópaga Topaipí Toribío Totoró Tubará Tuchín Tuluá Túquerres Turmequé Ubalá Ubaté Úmbita Umbría Unguía Unión Upía Urabá Uré Usiacurí Útica Valparaíso Vegachí Vélez Vianí Vigía Villagarzón Villagómez Villamaría Villapinzón Viotá Viracachá Yacopí Yalí Yolombó Yondó Zapayán Zenón Zetaquirá Zipacón Zipaquirá Guainía Vaupés Machetá Támara Asís".split(" ").map(palabra=>[sinTildes(palabra),palabra]));
 const PALABRAS_MENORES=new Set(["de","del","la","las","los","y","el","en","reportado"]);
 function nombreLugar(texto){
  if(!texto)return texto;
@@ -85,7 +97,12 @@ const DELITOS_DATA=CATEGORIAS.flatMap(c=>c.crimes.map(d=>({...d,category:c})));
 const CATEGORIA_POR_ID=new Map(CATEGORIAS.map(c=>[c.id,c]));
 const DELITO_POR_ID=new Map(DELITOS_DATA.map(d=>[d.id,d]));
 const htmlSeguro=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
-const fmtData=value=>Number(value||0).toLocaleString("es-CO",{maximumFractionDigits:2});
+// toda la página muestra enteros; una cantidad pequeña se ve como «<1» y no como 0
+const fmtData=value=>{
+ const numero=Number(value||0);
+ return numero>0&&numero<.5?"<1":formatoNumero.format(numero);
+};
+const enteroOMenor=valor=>valor>0&&valor<.5?valor:Math.round(valor);
 const casos=item=>Number(item?.cases ?? 0);
 const periodo=items=>items.length?`${items[0].year}–${items[items.length-1].year}`:"Sin fechas válidas";
 const monthsData=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
@@ -95,7 +112,7 @@ const etiquetaAnual=year=>{
  const coverage=coberturaAnual.get(year);
  if(!coverage||coverage.complete)return String(year);
  const months=coverage.monthsAvailable.map(month=>monthsData[month-1]).filter(Boolean);
- return `${year} · parcial${months.length?` (${months.at(-1)} último mes)`:""}`;
+ return `${year} · parcial${coverage.monthsAvailable.length?` (hasta ${MESES_COMPLETOS[coverage.monthsAvailable.at(-1)-1]})`:""}`;
 };
 const periodosCompletos=new Set(
  [...coberturaAnual.values()].filter(item=>item.complete).map(item=>item.year)
@@ -104,26 +121,27 @@ const periodosCompletos=new Set(
 // un delito cuenta como reportado si tiene registros, aunque no sume casos (estupefacientes se mide en toneladas)
 const conRegistros=(years,range)=>(years||[]).some(item=>item.year>=range.startYear&&item.year<=range.endYear&&item.records>0);
 const textoDelitos=(reportados,conCasos)=>`${reportados} ${reportados===1?"delito":"delitos"}${reportados>conCasos?` (${conCasos} suman casos; la incautación de estupefacientes se mide en toneladas)`:""}`;
+// color según el volumen: 1 = el valor más alto; 2 = el segundo y el tercero (si hay más de tres datos); 0 = los demás
+function nivelDato(valor,valores){
+ if(!(valor>0))return 0;
+ const mayores=valores.filter(otro=>otro>valor).length;
+ return !mayores?1:valores.length>3&&mayores<3?2:0;
+}
+const claseNivel=nivel=>["","is-max","is-alto"][nivel];
+const claveColores=(cantidad,conDemas=true)=>cantidad>3?`<ul class="data-clave" aria-label="Significado de los colores"><li class="es-max">El más alto</li><li class="es-alto">2.º y 3.º</li>${conDemas?"<li>Los demás</li>":""}</ul>`:"";
 function graficaDatos(items,valueOf,labelOf,horizontal=false){
  if(!items.length)return '<p class="data-empty">No hay datos válidos para este gráfico.</p>';
  const max=Math.max(1,...items.map(valueOf));
- const topItems=new Set();
- const groups=new Map();
- items.forEach((item,index)=>{
-  const group=item.group||"";
-  if(!groups.has(group))groups.set(group,[]);
-  groups.get(group).push(index);
- });
- groups.forEach(indices=>indices.sort((a,b)=>valueOf(items[b])-valueOf(items[a])).slice(0,3).forEach(index=>topItems.add(index)));
- if(horizontal)return `<div class="data-bars horizontal">${items.map((item,index)=>{
+ const valores=items.map(valueOf);
+ if(horizontal)return `${claveColores(items.length)}<div class="data-bars horizontal">${items.map(item=>{
   const value=valueOf(item);
-  return `<div class="data-row${topItems.has(index)?" is-top":""}" title="${htmlSeguro(labelOf(item))}: ${fmtData(value)}">
+  return `<div class="data-row ${claseNivel(nivelDato(value,valores))}" title="${htmlSeguro(labelOf(item))}: ${fmtData(value)}">
    <span>${htmlSeguro(labelOf(item))}</span><i><b data-bar-target style="--bar:${Math.max(value>0?1:0,value/max*100)}%"></b></i><strong data-count-value="${value}">0</strong>
   </div>`;
  }).join("")}</div>`;
- return `<div class="data-bars">${items.map((item,index)=>{
+ return `${claveColores(items.length)}<div class="data-bars">${items.map((item,index)=>{
   const value=valueOf(item),height=Math.max(value>0?3:0,value/max*100);
-  return `<div class="data-bar${topItems.has(index)?" is-top":""}" title="${htmlSeguro(labelOf(item))}: ${fmtData(value)}">
+  return `<div class="data-bar ${claseNivel(nivelDato(value,valores))}" title="${htmlSeguro(labelOf(item))}: ${fmtData(value)}">
    <b data-count-value="${value}">0</b><i data-bar-target style="--bar:${height}%;--i:${index}"></i><span>${htmlSeguro(labelOf(item))}</span>
   </div>`;
  }).join("")}</div>`;
@@ -133,7 +151,8 @@ function graficaAnillo(items,valueOf,labelOf,title,paleta){
   .filter(entry=>Number.isFinite(entry.value)&&entry.value>0);
  const total=entries.reduce((sum,entry)=>sum+entry.value,0);
  if(!total)return '<p class="data-empty">No hay datos válidos para este gráfico.</p>';
- const colors=paleta||["#203D56","#9C7230","#57758C","#C88E3A","#6E597B","#4F7A68","#B2604C","#817A4B","#45677D"];
+ // colores de la página; el amarillo queda en la primera porción, que es la mayor
+ const colors=paleta||["#F2C94C","#203D56","#9C7230","#57758C","#C88E3A","#6E597B","#4F7A68","#B2604C","#817A4B"];
  const circumference=2*Math.PI*68;
  let offset=0;
  const segments=entries.map((entry,index)=>{
@@ -167,17 +186,17 @@ function graficaLineas(series,labels,title){
  const max=Math.max(1,...visibles.flatMap(item=>item.values));
  const xAt=index=>labels.length===1?(left+right)/2:left+(right-left)*index/(labels.length-1);
  const yAt=value=>bottom-(bottom-top)*value/max;
- const yTicks=[max,max/2,0];
+ // en conteos enteros la marca del medio también es entera
+ const yTicks=Number.isInteger(max)?[...new Set([max,Math.round(max/2),0])]:[max,max/2,0];
  const grids=yTicks.map(value=>{
   const y=yAt(value);
   return `<line class="data-line-grid" x1="${left}" y1="${y}" x2="${right}" y2="${y}"/><text class="data-line-y" x="${left-8}" y="${y+4}" text-anchor="end">${htmlSeguro(fmtData(value))}</text>`;
  }).join("");
  const xLabels=labels.map((label,index)=>`<text class="data-line-x" x="${xAt(index)}" y="${bottom+23}" text-anchor="middle">${htmlSeguro(label)}</text>`).join("");
  const groups=visibles.map((item,seriesIndex)=>{
-  const topPoints=new Set(item.values.map((value,index)=>({value,index})).sort((a,b)=>b.value-a.value).slice(0,3).map(point=>point.index));
   const points=item.values.map((value,index)=>`${index?"L":"M"}${xAt(index).toFixed(2)},${yAt(value).toFixed(2)}`).join(" ");
   const color=seriesIndex%2?"var(--oro-d)":"var(--azul)";
-  const circles=item.values.map((value,index)=>`<circle class="data-line-point${topPoints.has(index)?" is-top":""}" cx="${xAt(index)}" cy="${yAt(value)}" r="${topPoints.has(index)?5:4}" style="--line-color:${color}"><title>${htmlSeguro(item.name)} · ${htmlSeguro(labels[index])}: ${htmlSeguro(fmtData(value))}</title></circle>`).join("");
+  const circles=item.values.map((value,index)=>`<circle class="data-line-point ${claseNivel(nivelDato(value,item.values))}" cx="${xAt(index)}" cy="${yAt(value)}" r="${[4,6,5][nivelDato(value,item.values)]}" style="--line-color:${color}"><title>${htmlSeguro(item.name)} · ${htmlSeguro(labels[index])}: ${htmlSeguro(fmtData(value))}</title></circle>`).join("");
   const maximo=item.values.indexOf(Math.max(...item.values)),minimo=item.values.indexOf(Math.min(...item.values));
   const dataLabels=item.values.map((value,index)=>{
    if(resumen&&index!==maximo&&index!==minimo)return "";
@@ -194,7 +213,7 @@ function graficaLineas(series,labels,title){
  return `<svg class="data-line-chart ${clase}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${htmlSeguro(title)}">${grids}<line class="data-line-axis" x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}"/>${groups}${xLabels}${legend}</svg>`;
  };
  const cifras=labels.map((label,index)=>`<div><span>${htmlSeguro(label)}</span>${visibles.map(item=>`<b>${htmlSeguro(fmtData(item.values[index]))}</b>`).join("")}</div>`).join("");
- return `<div class="data-line-wrap">${dibujar({clase:"data-line-wide",width:760,height:300,left:64,right:728,resumen:false,paso:220})}${dibujar({clase:"data-line-narrow",width:320,height:visibles.length>1?276:256,left:60,right:304,resumen:true,paso:130})}<div class="data-line-values">${cifras}</div></div>`;
+ return `<div class="data-line-wrap">${dibujar({clase:"data-line-wide",width:760,height:visibles.length>1?300:258,left:64,right:728,resumen:false,paso:220})}${dibujar({clase:"data-line-narrow",width:320,height:visibles.length>1?276:256,left:60,right:304,resumen:true,paso:130})}<div class="data-line-values">${cifras}</div>${claveColores(labels.length,false)}</div>`;
 }
 // La página anima siempre, aunque el equipo tenga desactivados los efectos de animación.
 // Para volver a respetar esa opción: matchMedia("(prefers-reduced-motion: reduce)").
@@ -265,14 +284,15 @@ const APARECE=[
  ".zone-panel>:not(#zoneResult)","#zoneResult>:not(.zone-charts)",".zone-charts>*",".zone-subpanel>*",
  ".data-back",".data-hero","#delitos .data-panel",".data-crime","#delitos .data-note",
  ".team-group>h3",".team-cards>*",".rpubs-card",".hallazgos-titulo",".hallazgos>*",".accesos>a",".dbt",".dbf",
- ".hd-cifras>li",".hd-cascada>li",".hd-leyenda",".hd-columnas",".hd-origen",".hd-iguales",".hd-familias>li",".hd-tiempo>li",".hd-formas>li",".hd-tabla thead",".hd-tabla tbody tr"
+ ".hd-cifras>li",".hd-cascada>li",".hd-leyenda",".hd-columnas",".hd-origen",".hd-iguales",".hd-familias>li",".hd-tiempo>li",".hd-formas>li",".hd-tabla thead",".hd-tabla tbody tr",
+ ".jv-cifras>li",".jv-barras>li",".jv-riesgos>li",".jv-pasos>li",".jv-conclusion>li"
 ].join(",");
 // forma de entrada: por defecto suben; algunas piezas crecen o entran desde un lado
 const ENTRADAS=[
- ["ap-zoom",".accesos>a,.hallazgos>*,.sum>div,#info>.info-card,.analysis-findings>*,.team-cards>*,.info-video-slot,.hero-visual,.department-map-layout,.data-hero,.dbf"],
+ ["ap-zoom",".jv-cifras>li,.jv-riesgos>li,.accesos>a,.hallazgos>*,.sum>div,#info>.info-card,.analysis-findings>*,.team-cards>*,.info-video-slot,.hero-visual,.department-map-layout,.data-hero,.dbf"],
  ["ap-izq",".today-copy,.hero>.hc>*,.data-crime,.hd-tiempo>li"],
  ["ap-der",".today-stat"],
- ["ap-fila",".data-row,.map-top-list>li,.department-compare tbody tr,.hd-familias>li,.hd-cascada>li"]
+ ["ap-fila",".jv-barras>li,.jv-pasos>li,.data-row,.map-top-list>li,.department-compare tbody tr,.hd-familias>li,.hd-cascada>li"]
 ];
 const esperasAparicion=new WeakMap();
 const introAbierta=()=>{const intro=document.getElementById("ix");return Boolean(intro)&&!intro.hidden&&!intro.classList.contains("out")};
@@ -388,13 +408,12 @@ function paginaCategoria(id){
  }));
  const categoryCases=casos(category);
  const leadingCrime=[...category.crimes].sort((a,b)=>casos(b)-casos(a))[0];
- const leadingShare=categoryCases?casos(leadingCrime)/categoryCases*100:0;
  dvMain.innerHTML=`<article class="data-page">
   <header class="data-hero data-animate">
   <div class="data-hero-copy">
    <span class="data-eyebrow">${iconoCategoria(category.id)} Categoría</span>
    <h2>${htmlSeguro(category.name)}</h2>
-   <p>En ${period}, esta categoría reúne ${fmtData(categoryCases)} casos según la columna casos de SIEDCO. ${leadingCrime?`${htmlSeguro(leadingCrime.name)} aporta ${leadingShare.toFixed(1).replace(".",",")}% de ellos;`:""} el gráfico resume los casos por año y el listado permite abrir el detalle de cada delito.</p>
+   <p>Entre ${period.replace("–"," y ")}, esta categoría reúne ${fmtData(categoryCases)} casos según la columna casos de SIEDCO. ${leadingCrime?`${htmlSeguro(leadingCrime.name)} aporta ${porcentaje(casos(leadingCrime),categoryCases)} de ellos;`:""} el gráfico resume los casos por año y el listado permite abrir el detalle de cada delito.</p>
   </div>
   ${visualCategoria(category)}
    <div class="data-stats">
@@ -424,12 +443,12 @@ function paginaCategoria(id){
 // ===== incautación de estupefacientes: la base la mide en gramos, aparte de los casos =====
 const INCAUTACIONES=window.INDECOL_INCAUTACIONES;
 const SUSTANCIAS={"COCAINA":"Cocaína","MARIHUANA":"Marihuana","BASE DE COCA":"Base de coca","BASUCO":"Basuco","HEROINA":"Heroína","SIN CLASIFICAR":"Sin clasificar"};
-const toneladas=gramos=>Math.round(gramos/1e5)/10;
+const toneladas=gramos=>enteroOMenor(gramos/1e6);
 const usaIncautaciones=crime=>Boolean(INCAUTACIONES)&&crime.id.endsWith("incautacion-de-estupefacientes");
 // el último año puede traer menos meses que la base de casos
 function etiquetaIncautacion(item){
  if(item.months.length===12)return String(item.year);
- return `${item.year} · parcial (hasta ${monthsData[item.months.at(-1).month-1]})`;
+ return `${item.year} · parcial (hasta ${MESES_COMPLETOS[item.months.at(-1).month-1]})`;
 }
 function graficaIncautacionMensual(item){
  return graficaLineas([{name:"Toneladas",values:item.months.map(mes=>toneladas(mes.grams))}],
@@ -452,7 +471,7 @@ function paginaIncautaciones(category,crime){
  const parte=item=>porcentaje(item.grams,datos.grams);
  const mayorAnio=[...completos].sort((a,b)=>b.grams-a.grams)[0],menorAnio=[...completos].sort((a,b)=>a.grams-b.grams)[0];
  const inicial=completos[0],final=completos.at(-1),cambio=(final.grams/inicial.grams-1)*100;
- const lecturaAnios=`Entre los años completos, la mayor cantidad se incautó en ${mayorAnio.year} con ${fmtData(toneladas(mayorAnio.grams))} toneladas y la menor en ${menorAnio.year} con ${fmtData(toneladas(menorAnio.grams))}. De ${inicial.year} a ${final.year} la cantidad ${cambio>=0?"aumentó":"disminuyó"} ${fmtDecimal(Math.abs(cambio))}%. ${ultimo.months.length<12?`${ultimo.year} solo incluye ${ultimo.months.length} meses y suma ${fmtData(toneladas(ultimo.grams))} toneladas.`:""}`;
+ const lecturaAnios=`Entre los años completos, la mayor cantidad se incautó en ${mayorAnio.year} con ${fmtData(toneladas(mayorAnio.grams))} toneladas y la menor en ${menorAnio.year} con ${fmtData(toneladas(menorAnio.grams))}. De ${inicial.year} a ${final.year} la cantidad ${cambio>=0?"aumentó":"disminuyó"} ${fmtCambio(Math.abs(cambio))}%. ${ultimo.months.length<12?`${ultimo.year} solo incluye ${ultimo.months.length} meses y suma ${fmtData(toneladas(ultimo.grams))} toneladas.`:""}`;
  const lecturaSustancias=`${sustancias[0].label} es la sustancia con mayor cantidad incautada: ${fmtData(sustancias[0].value)} toneladas, el ${parte(sustancias[0])} del total. Le sigue la ${sustancias[1].label.toLowerCase()} con ${fmtData(sustancias[1].value)} toneladas (${parte(sustancias[1])}). ${sustancias.slice(2).map(item=>`${item.label} suma ${fmtData(item.value)} toneladas (${parte(item)}).`).join(" ")}`;
  const sumaTres=departamentos.slice(0,3).reduce((sum,item)=>sum+item.grams,0);
  const lecturaDepartamentos=`${departamentos[0].label} encabeza la lista con ${fmtData(departamentos[0].value)} toneladas, el ${parte(departamentos[0])} del total. Junto con ${departamentos[1].label} y ${departamentos[2].label} reúne el ${porcentaje(sumaTres,datos.grams)} de lo incautado.`;
@@ -463,7 +482,7 @@ function paginaIncautaciones(category,crime){
    <div class="data-hero-copy">
     <span class="data-eyebrow">${iconoCategoria(category.id)} ${htmlSeguro(category.name)}</span>
     <h2>${htmlSeguro(crime.name)}</h2>
-    <p>Esta actuación se mide por la cantidad incautada, no por número de casos. Entre ${periodoDatos} la base suma ${fmtData(toneladas(datos.grams))} toneladas.</p>
+    <p>Esta actuación se mide por la cantidad incautada, no por número de casos. Entre ${periodoDatos.replace("–"," y ")} la base suma ${fmtData(toneladas(datos.grams))} toneladas.</p>
    </div>
    ${visualDelito(category,crime)}
    <div class="data-stats">
@@ -570,7 +589,7 @@ function paginaDelito(categoryId,crimeId,selectedYear){
    <div class="data-hero-copy">
     <span class="data-eyebrow">${iconoCategoria(category.id)} ${htmlSeguro(category.name)}</span>
     <h2>${htmlSeguro(crime.name)}</h2>
-    <p>En ${htmlSeguro(periodo(crime.years))}, SIEDCO registra ${fmtData(casos(crime))} casos para este delito. Aquí puedes consultar su evolución anual y mensual y los municipios con más casos.</p>
+    <p>Entre ${htmlSeguro(periodo(crime.years).replace("–"," y "))}, SIEDCO registra ${fmtData(casos(crime))} casos para este delito. Aquí puedes consultar su evolución anual y mensual y los municipios con más casos.</p>
    </div>
    ${visualDelito(category,crime)}
    <div class="data-stats">
@@ -626,12 +645,13 @@ CATALOGO.categories.forEach(category=>category.years.forEach(item=>{
 const porcentaje=(valor,total)=>{
  if(!total)return"0%";
  const share=valor/total*100;
- return share>0&&share<.05?"<0,1%":`${share.toFixed(1).replace(".",",")}%`;
+ // al redondear, una parte pequeña no puede verse como 0% ni una incompleta como 100%
+ return share>0&&share<.5?"<1%":share<100&&share>=99.5?">99%":`${Math.round(share)}%`;
 };
 // ===== lecturas: párrafos que describen cada gráfico con las cifras que muestra =====
 const MESES_COMPLETOS=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
-const fmtDecimal=value=>value.toFixed(1).replace(".",",");
 const fmtEntero=value=>fmtData(Math.round(value));
+const fmtCambio=value=>value>0&&value<.5?"menos de 1":fmtEntero(value);
 const listaHumana=items=>items.length<2?items.join(""):`${items.slice(0,-1).join(", ")} y ${items.at(-1)}`;
 // separa en frases sin cortar en "D.C.", "art." ni en los puntos de las cifras
 const dividirFrases=texto=>String(texto).trim().split(/(?<=\.)(?<!D\.C\.)(?<!\bart\.)\s+(?=[A-ZÁÉÍÓÚÑ¿0-9])|(?<=D\.C\.)\s+(?=(?:Le|Los|Las|La|El|En|Entre|Por|Su|Este|De)\s)/);
@@ -653,7 +673,7 @@ function lecturaRanking(items,{valor,etiqueta,total,plural,contexto=""}){
  const base=total||suma;
  const [primero,segundo,tercero]=datos;
  const partes=[`${contexto}${primero.nombre} ocupa el primer lugar con ${fmtData(primero.valor)} casos, el ${porcentaje(primero.valor,base)} del total.`];
- if(segundo)partes.push(`Le sigue ${segundo.nombre}, con ${fmtData(segundo.valor)} casos (${porcentaje(segundo.valor,base)})${primero.valor>=segundo.valor*1.5?`; el primer lugar lo supera ${fmtDecimal(primero.valor/segundo.valor)} veces`:""}.`);
+ if(segundo)partes.push(`Le sigue ${segundo.nombre}, con ${fmtData(segundo.valor)} casos (${porcentaje(segundo.valor,base)})${primero.valor>=segundo.valor*1.5?`; el primer lugar lo supera en ${fmtEntero((primero.valor/segundo.valor-1)*100)}%`:""}.`);
  if(tercero){
   const top3=primero.valor+segundo.valor+tercero.valor;
   partes.push(`Los tres primeros lugares, completados por ${tercero.nombre}, reúnen ${porcentaje(top3,base)} de los casos.`);
@@ -674,14 +694,15 @@ function lecturaAnual(puntos,contexto=""){
  const minimo=base.reduce((a,b)=>b.value<a.value?b:a);
  const promedio=base.reduce((acc,item)=>acc+item.value,0)/base.length;
  const apertura=completos.length?"entre los años completos":"en los años disponibles";
- const partes=[`${contexto||apertura[0].toUpperCase()}${contexto?apertura:apertura.slice(1)}, el máximo se registró en ${maximo.year} con ${fmtData(maximo.value)} casos y el mínimo en ${minimo.year} con ${fmtData(minimo.value)}; el promedio es de ${fmtEntero(promedio)} casos por año.`];
- if(completos.length>=2){
-  const primero=completos[0],ultimo=completos.at(-1);
-  if(primero.value){
-   const cambio=(ultimo.value-primero.value)/primero.value*100;
-   partes.push(`De ${primero.year} a ${ultimo.year} el total ${cambio>=0?"aumentó":"disminuyó"} ${fmtDecimal(Math.abs(cambio))}%, al pasar de ${fmtData(primero.value)} a ${fmtData(ultimo.value)} casos.`);
-  }
- }
+ // primero la tendencia (la conclusión), luego el máximo, el mínimo y el promedio
+ const partes=[];
+ const primero=completos[0],ultimo=completos.at(-1);
+ if(completos.length>=2&&primero.value){
+  const cambio=(ultimo.value-primero.value)/primero.value*100;
+  const tendencia=`de ${primero.year} a ${ultimo.year} los casos ${cambio>=0?"aumentaron":"disminuyeron"} ${fmtCambio(Math.abs(cambio))}%, al pasar de ${fmtData(primero.value)} a ${fmtData(ultimo.value)}.`;
+  partes.push(contexto?`${contexto}${tendencia}`:`${tendencia[0].toUpperCase()}${tendencia.slice(1)}`);
+  partes.push(`El año completo con más casos fue ${maximo.year} (${fmtData(maximo.value)}) y el de menos, ${minimo.year} (${fmtData(minimo.value)}); el promedio es de ${fmtEntero(promedio)} casos por año.`);
+ }else partes.push(`${contexto||apertura[0].toUpperCase()}${contexto?apertura:apertura.slice(1)}, el máximo se registró en ${maximo.year} con ${fmtData(maximo.value)} casos y el mínimo en ${minimo.year} con ${fmtData(minimo.value)}; el promedio es de ${fmtEntero(promedio)} casos por año.`);
  const parcial=validos.find(item=>anioParcial(item.year));
  if(parcial){
   const meses=coberturaAnual.get(parcial.year)?.monthsAvailable.length||12;
@@ -700,7 +721,7 @@ function lecturaMensual(meses,year){
  const minimo=comparables.reduce((a,b)=>b.valor<a.valor?b:a);
  const partes=[`En ${year} se suman ${fmtData(total)} casos en ${datos.length} meses, con un promedio de ${fmtEntero(total/datos.length)} por mes.`,
   `El mes con más casos fue ${maximo.nombre} (${fmtData(maximo.valor)}, ${porcentaje(maximo.valor,total)} del año) y el de menos, ${minimo.nombre} (${fmtData(minimo.valor)}).`];
- if(minimo.valor)partes.push(`La diferencia entre ambos meses es de ${fmtData(maximo.valor-minimo.valor)} casos, es decir, el mes más alto supera al más bajo en ${fmtDecimal((maximo.valor/minimo.valor-1)*100)}%.`);
+ if(minimo.valor)partes.push(`La diferencia entre ambos meses es de ${fmtData(maximo.valor-minimo.valor)} casos, es decir, el mes más alto supera al más bajo en ${fmtCambio((maximo.valor/minimo.valor-1)*100)}%.`);
  if(parcial)partes.push(`Este año aún está incompleto, por lo que su total no es comparable con el de un año entero; ${datos.at(-1).nombre}, el último mes con datos, puede estar incompleto y no se incluye al buscar el mes más alto y el más bajo.`);
  return partes.join(" ");
 }
@@ -771,11 +792,9 @@ function registrosEnRango(years,range=rangoAnalisisActual()){
   item.year>=range.startYear&&item.year<=range.endYear?sum+casos(item):sum,0);
 }
 function registrosDelitoEnArea(crime,range){
- if(!departmentPinnedKey)return registrosEnRango(crime.years,range);
- return (crime.municipalityData||[]).reduce((sum,item)=>
-  departmentKey(item.department)===departmentPinnedKey
-   ?sum+registrosEnRango(item.years,range)
-   :sum,0);
+ return departmentPinnedKey
+  ?casosDeptoEnRango(crime,departmentPinnedKey,range)
+  :registrosEnRango(crime.years,range);
 }
 function nombreAreaAnalisis(){
  if(!departmentPinnedKey)return"Colombia";
@@ -813,7 +832,7 @@ function renderAnalisisGeneral(){
  const leadingCategory=categoryRank.find(item=>item.filteredRecords>0);
  const leadingCrime=crimeRank.find(item=>item.filteredRecords>0);
  const reportedCrimes=DELITOS_DATA.filter(crime=>departmentPinnedKey
-  ?(crime.municipalityData||[]).some(item=>departmentKey(item.department)===departmentPinnedKey&&conRegistros(item.years,range))
+  ?deptoConRegistros(crime,departmentPinnedKey,range)
   :conRegistros(crime.years,range)).length;
  const crimesWithCases=crimeRank.filter(item=>item.filteredRecords>0).length;
  const years=[...totalAnual].sort((a,b)=>a[0]-b[0]);
@@ -830,12 +849,12 @@ function renderAnalisisGeneral(){
  const change=previousYear&&lastCompleteYear[1]
   ?(lastCompleteYear[1]-previousYear[1])/previousYear[1]*100:null;
  const changeText=change===null?"No hay dos años completos para comparar."
-  :`En ${area}, entre ${previousYear[0]} y ${lastCompleteYear[0]}, los casos ${change>=0?"aumentaron":"disminuyeron"} ${Math.abs(change).toFixed(1).replace(".",",")}% (${fmtData(previousYear[1])} a ${fmtData(lastCompleteYear[1])}).`;
+  :`En ${area}, entre ${previousYear[0]} y ${lastCompleteYear[0]}, los casos ${change>=0?"aumentaron":"disminuyeron"} ${fmtCambio(Math.abs(change))}% (${fmtData(previousYear[1])} a ${fmtData(lastCompleteYear[1])}).`;
  document.getElementById("analysisFindings").innerHTML=[
   {label:"Cobertura filtrada",value:`${reportedCrimes} delitos`,detail:`${area} · ${startYear}–${endYear} · ${fmtData(filteredTotal)} casos${reportedCrimes>crimesWithCases?" · estupefacientes en toneladas":""}`},
   {label:"Mayor volumen por categoría",value:leadingCategory?.name||"—",detail:`${porcentaje(leadingCategory?.filteredRecords||0,filteredTotal)} del total filtrado`},
   {label:"Delito con más casos",value:leadingCrime?.name||"—",detail:`${porcentaje(leadingCrime?.filteredRecords||0,filteredTotal)} del total filtrado`},
-  {label:"Cambio anual",value:change===null?"—":`${change>=0?"+":"−"}${Math.abs(change).toFixed(1).replace(".",",")}%`,detail:changeText}
+  {label:"Cambio anual",value:textoVariacion(change),detail:changeText}
  ].map(item=>`<article class="finding-card"><span>${htmlSeguro(item.label)}</span><strong>${htmlSeguro(item.value)}</strong><small>${htmlSeguro(item.detail)}</small></article>`).join("");
  const fewestCrimes=[...crimeRank].filter(crime=>crime.filteredRecords>0).reverse().slice(0,3);
  document.getElementById("analysisLowCrimes").textContent=fewestCrimes.length
@@ -844,7 +863,7 @@ function renderAnalisisGeneral(){
  document.getElementById("analysisFilterSummary").textContent=
   `Mostrando ${area} · ${startYear}–${endYear}; la comparación anual usa solo años completos.`;
  document.getElementById("analysisCategoriesDescription").textContent=
-  `El anillo reparte los ${fmtData(filteredTotal)} casos del filtro entre las categorías con actividad. El tamaño de cada segmento corresponde a su participación porcentual y la leyenda indica tanto el porcentaje como el total de casos; así puedes identificar qué temas concentran más reportes en ${area}.`;
+  `El anillo reparte los ${fmtData(filteredTotal)} casos del filtro entre las categorías con actividad. El tamaño de cada segmento corresponde a su participación porcentual y la leyenda indica tanto el porcentaje como el total de casos; así puedes identificar qué temas concentran más reportes en ${area}. La porción en amarillo es la categoría con más casos.`;
  document.getElementById("analysisCrimesDescription").textContent=
   `Estas barras ordenan los diez delitos con mayor número de casos en ${area} entre ${startYear} y ${endYear}. La longitud compara cada delito con el valor más alto del listado y la cifra al final conserva el conteo exacto; el porcentaje de la etiqueta indica su peso sobre el total filtrado.`;
  document.getElementById("analysisYearsDescription").textContent=
@@ -861,7 +880,7 @@ function renderAnalisisGeneral(){
  const yearlyFiltered=annualFiltered.map(([year,records])=>({label:String(year),value:records}));
  const latestAvailable=CATALOGO.yearCoverage?.at(-1);
  const incompleteYearNote=latestAvailable&&!latestAvailable.complete&&inRange(latestAvailable.year)
-  ?` ${latestAvailable.year} es parcial: hay datos de ${latestAvailable.monthsAvailable.length} meses, hasta ${monthsData[latestAvailable.monthsAvailable.at(-1)-1]||"el último mes disponible"} (ese último mes puede estar incompleto).`
+  ?` ${latestAvailable.year} es parcial: hay datos de ${latestAvailable.monthsAvailable.length} meses, hasta ${MESES_COMPLETOS[latestAvailable.monthsAvailable.at(-1)-1]||"el último mes disponible"} (ese último mes está incompleto).`
   :"";
  const yearlyPanel=document.getElementById("analysisYears");
  document.getElementById("analysisCategories").innerHTML=graficaAnillo(
@@ -928,13 +947,13 @@ function renderAnalisisNarrativa(){
  if(top3Cat.length)partes.push(`Las categorías con más casos son ${listaHumana(top3Cat.map(item=>`${item.name.toLowerCase()} (${porcentaje(item.filteredRecords,filteredTotal)})`))}; juntas representan ${porcentaje(top3Cat.reduce((sum,item)=>sum+item.filteredRecords,0),filteredTotal)} de la selección.`);
  if(delitos[0])partes.push(`Por delito, ${delitos[0].name} lidera con ${fmtData(delitos[0].filteredRecords)} casos (${porcentaje(delitos[0].filteredRecords,filteredTotal)}) y los cinco delitos más frecuentes suman ${porcentaje(top5Del,filteredTotal)} del total, de modo que una parte importante de los reportes se concentra en pocos tipos de delito.`);
  if(pico)partes.push(`El año completo con más casos fue ${pico[0]} (${fmtData(pico[1])}) y el promedio de los años completos es de ${fmtEntero(promedio)} casos por año.`);
- if(change!==null)partes.push(`En la comparación más reciente, de ${previousYear[0]} a ${lastCompleteYear[0]}, el volumen ${change>=0?"creció":"se redujo"} ${fmtDecimal(Math.abs(change))}%.`);
+ if(change!==null)partes.push(`En la comparación más reciente, de ${previousYear[0]} a ${lastCompleteYear[0]}, el volumen ${change>=0?"creció":"se redujo"} ${fmtCambio(Math.abs(change))}%.`);
  narrative.innerHTML=puntosLectura(partes.join(" "),"Resumen del periodo.");
  if(mapReading){
   const top5=departamentos.slice(0,5);
   const sumaTop5=top5.reduce((sum,item)=>sum+item.value,0);
   const ultimo=departamentos.at(-1);
-  mapReading.innerHTML=departamentos.length?puntosLectura(`Entre ${startYear} y ${endYear}, ${departamentos[0].name} es el departamento con más casos: ${fmtData(departamentos[0].value)}, el ${porcentaje(departamentos[0].value,totalTerritorialRecords)} de los casos con departamento identificado. Los cinco primeros (${listaHumana(top5.map(item=>item.name))}) suman ${porcentaje(sumaTop5,totalTerritorialRecords)}, mientras que ${ultimo.name} registra el menor volumen, con ${fmtData(ultimo.value)} casos. ${mapaPorTasa()?"El mapa está coloreado por tasa: sus tonos más oscuros son los territorios con más casos para su población.":"Los tonos más oscuros del mapa corresponden a estos territorios de mayor volumen absoluto."}`):"";
+  mapReading.innerHTML=departamentos.length?puntosLectura(`Entre ${startYear} y ${endYear}, ${departamentos[0].name} es el departamento con más casos: ${fmtData(departamentos[0].value)}, el ${porcentaje(departamentos[0].value,totalTerritorialRecords)} de los casos con departamento identificado. Los cinco primeros (${listaHumana(top5.map(item=>item.name))}) suman ${porcentaje(sumaTop5,totalTerritorialRecords)}, mientras que ${ultimo.name} registra el menor volumen, con ${fmtData(ultimo.value)} casos. ${mapaPorTasa()?"El mapa está coloreado por tasa: sus tonos azules más oscuros son los territorios con más casos para su población.":"Los tonos azules más oscuros del mapa corresponden a estos territorios de mayor volumen absoluto."}`):"";
  }
 }
 function actualizarAnalisisCompleto(){
@@ -954,8 +973,47 @@ function consejoPrevencion(crimeName){
  return"Infórmate sobre los canales locales de denuncia y apoyo. Si estás en peligro inmediato, busca un lugar seguro y comunícate con las autoridades.";
 }
 function departmentKey(value){
- const key=norm(String(value||"").trim()).replace(/[.,]/g,"");
- return key==="guajira"?"la guajira":key;
+ let clave=clavesDepartamento.get(value);
+ if(clave===undefined){
+  const limpio=norm(String(value||"").trim()).replace(/[.,]/g,"");
+  clave=limpio==="guajira"?"la guajira":limpio;
+  clavesDepartamento.set(value,clave);
+ }
+ return clave;
+}
+// casos y registros de cada delito por departamento y año, sumados una sola vez
+let sumasDepartamento=null;
+function indiceDepartamentos(){
+ if(sumasDepartamento)return sumasDepartamento;
+ sumasDepartamento=new Map(DELITOS_DATA.map(crime=>{
+  const porClave=new Map();
+  (crime.municipalityData||[]).forEach(item=>{
+   const clave=departmentKey(item.department);
+   let anios=porClave.get(clave);
+   if(!anios)porClave.set(clave,anios=new Map());
+   (item.years||[]).forEach(dato=>{
+    let suma=anios.get(dato.year);
+    if(!suma)anios.set(dato.year,suma={casos:0,registros:0});
+    suma.casos+=casos(dato);
+    suma.registros+=dato.records||0;
+   });
+  });
+  return[crime.id,porClave];
+ }));
+ return sumasDepartamento;
+}
+function casosDeptoEnRango(crime,clave,range){
+ let total=0;
+ indiceDepartamentos().get(crime.id)?.get(clave)?.forEach((suma,year)=>{
+  if(year>=range.startYear&&year<=range.endYear)total+=suma.casos;
+ });
+ return total;
+}
+function deptoConRegistros(crime,clave,range){
+ for(const[year,suma]of indiceDepartamentos().get(crime.id)?.get(clave)||[]){
+  if(year>=range.startYear&&year<=range.endYear&&suma.registros>0)return true;
+ }
+ return false;
 }
 const REGIONES_COLOMBIA=[
  {id:"andina",name:"Andina",departments:["ANTIOQUIA","BOGOTA D.C","BOYACA","CALDAS","CUNDINAMARCA","HUILA","NORTE DE SANTANDER","QUINDIO","RISARALDA","SANTANDER","TOLIMA"]},
@@ -1042,15 +1100,15 @@ function renderZoneOptions(){
  if([...zonaDepartamentos.values()].some(item=>item.region==="sin-region")){
   regions.push({id:"sin-region",name:"Sin región asignada",departments:[]});
  }
- regions.sort((a,b)=>a.name.localeCompare(b.name,"es"));
+ regions.sort((a,b)=>compararTexto(a.name,b.name));
  const departmentOptions=[...zonaDepartamentos.entries()]
    .filter(([,item])=>selectedRegion===TODAS_ZONAS||item.region===selectedRegion)
-   .sort((a,b)=>a[1].name.localeCompare(b[1].name,"es"));
+   .sort((a,b)=>compararTexto(a[1].name,b[1].name));
  const selectedDepartment=zoneDepartment.value||TODAS_ZONAS;
  const municipalityOptions=[...zonaMunicipios.entries()]
    .filter(([,item])=>(selectedRegion===TODAS_ZONAS||item.region===selectedRegion)
     &&(selectedDepartment===TODAS_ZONAS||departmentKey(item.department)===selectedDepartment))
-   .sort((a,b)=>a[1].name.localeCompare(b[1].name,"es")||a[1].department.localeCompare(b[1].department,"es"));
+   .sort((a,b)=>compararTexto(a[1].name,b[1].name)||compararTexto(a[1].department,b[1].department));
  zoneRegion.innerHTML=`<option value="${TODAS_ZONAS}">Todas las regiones</option>${regions.map(region=>`<option value="${region.id}">${region.name}</option>`).join("")}`;
  zoneRegion.value=selectedRegion;
  zoneDepartment.innerHTML=`<option value="${TODAS_ZONAS}">Todos los departamentos</option>${departmentOptions.map(([key,item])=>`<option value="${htmlSeguro(key)}">${htmlSeguro(item.name)}</option>`).join("")}`;
@@ -1061,6 +1119,8 @@ function renderZoneOptions(){
  renderZona();
 }
 function renderZona(){
+ actualizarMapaZona();
+ sincronizarComboMunicipio();
  const selectedRegion=zoneRegion.value;
  const selectedDepartment=zoneDepartment.value;
  const selectedMunicipality=zoneMunicipality.value;
@@ -1105,8 +1165,10 @@ function renderZona(){
    records:sumarAniosEnRango(item.annualRecords,range)
   }))
   .filter(item=>item.records>0)
-  .sort((a,b)=>b.records-a.records||a.label.localeCompare(b.label,"es"))
-  .slice(0,10);
+  .sort((a,b)=>b.records-a.records||a.label.localeCompare(b.label,"es"));
+ // todos los municipios con casos sirven para medir la concentración; la gráfica muestra los diez primeros
+ const todosMunicipios=localMunicipalities.splice(10);
+ todosMunicipios.unshift(...localMunicipalities);
  const yearlyFiltered=CATALOGO.years
   .filter(year=>year>=range.startYear&&year<=range.endYear)
   .map(year=>({
@@ -1115,6 +1177,23 @@ function renderZona(){
   }));
  const municipality=zonaMunicipios.get(selectedMunicipality);
  const department=zonaDepartamentos.get(selectedDepartment);
+ // con un municipio elegido, la tarjeta lo ubica entre los municipios de su departamento
+ const municipiosTarjeta=(()=>{
+  if(!municipality)return{items:localMunicipalities,
+   lectura:lecturaRanking(localMunicipalities,{valor:item=>item.records,etiqueta:item=>item.label,total,plural:"municipios"})};
+  const delDepartamento=[...zonaMunicipios.entries()].filter(([,item])=>item.department===municipality.department)
+   .map(([key,item])=>({key,nombre:item.name,records:sumarAniosEnRango(item.annualRecords,range)}))
+   .filter(item=>item.records>0)
+   .sort((a,b)=>b.records-a.records||a.nombre.localeCompare(b.nombre,"es"));
+  const puesto=delDepartamento.findIndex(item=>item.key===selectedMunicipality)+1;
+  const visibles=puesto>10?[...delDepartamento.slice(0,9),delDepartamento[puesto-1]]:delDepartamento.slice(0,10);
+  const items=visibles.map(item=>({records:item.records,
+   label:`${delDepartamento.indexOf(item)+1}.º ${item.nombre}${item.key===selectedMunicipality?" (elegido)":""}`}));
+  const totalDepartamento=delDepartamento.reduce((suma,item)=>suma+item.records,0);
+  const lectura=puesto?[`${municipality.name} ocupa el puesto ${puesto} de ${fmtData(delDepartamento.length)} municipios con casos en ${municipality.department}, con ${fmtData(delDepartamento[puesto-1].records)} casos (${porcentaje(delDepartamento[puesto-1].records,totalDepartamento)} del departamento).`,
+   puesto>1?`El primero es ${delDepartamento[0].nombre}, con ${fmtData(delDepartamento[0].records)} casos.`:`Le sigue ${delDepartamento[1]?.nombre||"ningún otro municipio"}${delDepartamento[1]?`, con ${fmtData(delDepartamento[1].records)} casos`:""}.`].join(" "):"";
+  return{items,lectura};
+ })();
  const whereParts=[];
  if(selectedRegion!==TODAS_ZONAS)whereParts.push(zoneRegion.selectedOptions[0]?.textContent||"");
  if(department)whereParts.push(department.name);
@@ -1132,24 +1211,26 @@ function renderZona(){
  const habitantes=poblacionZona(selectedRegion,selectedDepartment,selectedMunicipality);
  const tasaZona=tasaAnual(year=>yearlyFiltered.find(item=>Number(item.label)===year)?.value||0,habitantes,range);
  const lecturaTasaZona=tasaZona===null?"":where==="todas las regiones"
-  ?` Su tasa es de ${fmtTasa(tasaZona)} casos al año por cada 100.000 habitantes (${textoAniosTasa(range)}).`
-  :` Su tasa es de ${fmtTasa(tasaZona)} casos al año por cada 100.000 habitantes (${textoAniosTasa(range)}), frente a ${fmtTasa(tasaNacional(range))} en el país.`;
- const lecturaZona=total?`${where==="todas las regiones"?"El país":where} suma ${fmtData(total)} casos entre ${range.startYear} y ${range.endYear}${where==="todas las regiones"?"":`, el ${porcentaje(total,nationalTotal)} del total nacional del mismo periodo`}. En esta selección hay casos en ${zoneCategories.length} ${zoneCategories.length===1?"categoría":"categorías"} y se registran ${textoDelitos(reportados.size,conCasos)}.${lecturaTasaZona}`:"";
+  ?` Su tasa es de ${fmtTasa(tasaZona)} casos al año por cada 100.000 habitantes (${textoAniosTasa(range,habitantes)}).`
+  :` Su tasa es de ${fmtTasa(tasaZona)} casos al año por cada 100.000 habitantes (${textoAniosTasa(range,habitantes)}), frente a ${fmtTasa(tasaNacional(range))} en el país.`;
+ const lecturaZona=total?`${where==="todas las regiones"?"El país":where} suma ${fmtData(total)} ${total===1?"caso":"casos"} entre ${range.startYear} y ${range.endYear}${where==="todas las regiones"?"":`, el ${porcentaje(total,nationalTotal)} del total nacional del mismo periodo`}. En esta selección hay casos en ${zoneCategories.length} ${zoneCategories.length===1?"categoría":"categorías"} y ${reportados.size===1?"se registra":"se registran"} ${textoDelitos(reportados.size,conCasos)}.${lecturaTasaZona}`:"";
  result.innerHTML=`<p class="chart-reading zone-intro-reading data-animate">${lecturaZona?`<b>Resumen de la selección.</b> ${htmlSeguro(lecturaZona)}`:""}</p>
  <div class="zone-summary data-animate">
    <div><span>Casos incluidos</span><strong data-count-value="${total}">0</strong></div>
-   <div><span>Casos al año por 100.000 habitantes</span>${tasaZona===null?"<strong>Sin dato</strong><small>incluye un año completo</small>":`<strong data-count-value="${redondearTasa(tasaZona)}">0</strong><small>${textoAniosTasa(range)}</small>`}</div>
+   <div><span>Casos al año por 100.000 habitantes</span>${tasaZona===null?"<strong>Sin dato</strong><small>incluye un año completo</small>":`<strong data-count-value="${redondearTasa(tasaZona)}">0</strong><small>${textoAniosTasa(range,habitantes)}</small>`}</div>
    <div><span>Categoría con más casos</span><strong>${htmlSeguro(category?.name||"Sin datos")}</strong><small>${porcentaje(topCategory?.[1]||0,total)} del total seleccionado</small></div>
    <div><span>Delito con más casos</span><strong>${htmlSeguro(topCrime?.name||"Sin datos")}</strong><small>${porcentaje(topCrime?.records||0,total)} del total seleccionado</small></div>
  </div>
  <div class="zone-charts">
- <section class="zone-subpanel data-animate"><h4>Participación por categoría</h4><p>El anillo reparte los ${fmtData(total)} casos de ${htmlSeguro(where)} entre las categorías con actividad. Cada segmento representa la proporción de esa categoría y la leyenda muestra su porcentaje y total, lo que permite comparar rápidamente la composición del territorio filtrado.</p>
+ <section class="zone-subpanel data-animate"><h4>Participación por categoría</h4><p>El anillo reparte los ${fmtData(total)} casos de ${htmlSeguro(where)} entre las categorías con actividad. Cada segmento representa la proporción de esa categoría y la leyenda muestra su porcentaje y total, lo que permite comparar rápidamente la composición del territorio filtrado. La porción en amarillo es la categoría con más casos.</p>
    ${graficaAnillo(zoneCategories,item=>item.records,item=>item.name,`Participación por categoría en ${where}`)}
    ${parrafoLectura(lecturaRanking(zoneCategories,{valor:item=>item.records,etiqueta:item=>item.name,total,plural:"categorías"}))}
  </section>
- <section class="zone-subpanel data-animate"><h4>Municipios con más casos</h4><p>Se muestran hasta diez municipios ordenados por la suma de casos del periodo elegido. La longitud de las barras facilita la comparación y el valor junto a cada nombre indica el total; el departamento se incluye para distinguir municipios homónimos.</p>
-   ${graficaDatos(localMunicipalities,item=>item.records,item=>item.label,true)}
-   ${parrafoLectura(lecturaRanking(localMunicipalities,{valor:item=>item.records,etiqueta:item=>item.label,total,plural:"municipios"}))}
+ <section class="zone-subpanel data-animate">${municipality?`<h4>Municipios de ${htmlSeguro(municipality.department)} con más casos</h4><p>Ubica a ${htmlSeguro(municipality.name)} entre los municipios de su departamento, ordenados por la suma de casos del periodo elegido. El número indica el puesto; si no está entre los diez primeros, aparece al final con su puesto.</p>`
+   :`<h4>Municipios con más casos</h4><p>Se muestran hasta diez municipios ordenados por la suma de casos del periodo elegido. La longitud de las barras facilita la comparación y el valor junto a cada nombre indica el total; el departamento se incluye para distinguir municipios homónimos.</p>`}
+   ${graficaDatos(municipiosTarjeta.items,item=>item.records,item=>item.label,true)}
+   ${parrafoLectura(municipiosTarjeta.lectura)}
+   ${concentracionMunicipios(todosMunicipios,municipality,range)}
  </section>
  <section class="zone-subpanel data-animate"><h4>Delitos con más casos</h4><p>El gráfico compara los ${conCasos} delitos con casos en esta selección y ordena primero los de mayor total.${reportados.size>conCasos?" La incautación de estupefacientes no aparece porque se mide en toneladas.":""} La longitud indica el volumen relativo y la cifra final da el número exacto de casos, útil para reconocer qué delitos concentran más reportes en la zona.</p>
    ${listaCorta(localCrimes.filter(item=>item.records>0))}
@@ -1157,12 +1238,111 @@ function renderZona(){
  </section>
  <section class="zone-subpanel data-animate"><h4>Evolución anual</h4><p>La línea resume cómo se distribuyen los casos de ${htmlSeguro(where)} entre los años seleccionados. Cada punto representa la suma anual y ayuda a identificar cambios de volumen; no demuestra por sí mismo qué los causó. Los años parciales cubren menos meses y se comparan con cautela.</p>
    ${graficaLineas([{name:"Casos",values:yearlyFiltered.map(item=>item.value)}],yearlyFiltered.map(item=>item.label),`Evolución anual en ${where}`)}
+   ${cambiosAnuales(yearlyFiltered)}
    ${parrafoLectura(lecturaAnual(yearlyFiltered.map(item=>({year:Number(item.label),value:item.value}))))}
  </section></div>
  ${topCrime?`<div class="zone-advice"><b>Una recomendación relacionada</b><p>${htmlSeguro(consejoPrevencion(topCrime.name))}</p></div>`:"<p class=\"data-empty\">No hay casos para esta combinación de filtros.</p>"}`;
+ fichaMapa({total,nationalTotal,tasaZona,topCrime,yearlyFiltered,municipios:todosMunicipios.length,pais:where==="todas las regiones"});
  animarAnalisis(result);
  mostrarAlBajar(result);
 }
+// cambio de cada año frente al anterior; el año parcial no se compara porque tiene menos meses
+function cambiosAnuales(anios){
+ if(anios.length<2)return"";
+ const items=anios.slice(1).map((item,i)=>{
+  const year=Number(item.label),antes=anios[i];
+  if(anioParcial(year))return`<li class="parcial"><span>${year}</span><b>Parcial</b><small>${coberturaAnual.get(year).monthsAvailable.length} meses, no se compara</small></li>`;
+  const cambio=variacion(antes.value,item.value);
+  return`<li class="${cambio===null?"":cambio>0?"sube":cambio<0?"baja":""}"><span>${year}</span><b>${textoVariacion(cambio)}</b><small>frente a ${antes.label}</small></li>`;
+ }).join("");
+ return`<div class="zone-cambios"><h5>Cambio frente al año anterior</h5><ul>${items}</ul></div>`;
+}
+// ficha del lugar junto al mapa: las cifras principales de la selección
+function fichaMapa({total,nationalTotal,tasaZona,topCrime,yearlyFiltered,municipios,pais}){
+ const ficha=document.getElementById("zoneMapaFicha");
+ if(!ficha)return;
+ const completos=yearlyFiltered.filter(item=>!anioParcial(Number(item.label))&&item.value);
+ const pico=(completos.length?completos:yearlyFiltered).reduce((a,b)=>b.value>a.value?b:a,{value:0});
+ const datos=[
+  ["Casos",fmtData(total)],
+  pais?["Municipios con casos",fmtData(municipios)]:["Parte del país",`${porcentaje(total,nationalTotal)} de los casos`],
+  ["Por 100.000 habitantes",tasaZona===null?"Sin dato":`${fmtTasa(tasaZona)} al año`],
+  ["Delito principal",topCrime?.name||"Sin casos"],
+  ["Año con más casos",pico.value?`${pico.label}${completos.length?"":" (parcial)"} · ${fmtData(pico.value)}`:"Sin casos"]
+ ];
+ ficha.innerHTML=datos.map(([rotulo,valor])=>`<div><dt>${rotulo}</dt><dd>${htmlSeguro(valor)}</dd></div>`).join("");
+}
+// cuánto pesan los municipios principales frente al resto; con un solo municipio, su peso en el departamento
+// grupos de la barra de concentración: al tocar un tramo se listan sus municipios
+let concentraGrupos=[];
+function concentracionMunicipios(municipios,municipio,range){
+ concentraGrupos=[];
+ if(!municipios.length)return"";
+ const suma=lista=>lista.reduce((total,item)=>total+item.records,0);
+ const total=suma(municipios);
+ const barra=partes=>{
+  concentraGrupos=partes;
+  const visibles=partes.map((parte,i)=>({...parte,i})).filter(parte=>parte.valor);
+  return`<div class="zone-concentra-barra">${visibles.map(parte=>
+   `<button type="button" class="t${parte.i}" data-grupo="${parte.i}" tabindex="-1" aria-hidden="true" style="flex-grow:${parte.valor}" title="${htmlSeguro(`${parte.nombre}: ${fmtData(parte.valor)} casos · ${porcentaje(parte.valor,parte.de)}. Toca para ver cuáles son`)}"></button>`).join("")}</div>
+  <ul class="zone-concentra-leyenda">${partes.map((parte,i)=>`<li><button type="button" data-grupo="${i}" aria-expanded="false" aria-controls="zoneConcentraDetalle"${parte.valor?"":" disabled"}><i class="t${i}"></i><span>${htmlSeguro(parte.nombre)}</span><b>${porcentaje(parte.valor,parte.de)}</b></button></li>`).join("")}</ul>
+  <div class="zone-concentra-detalle" id="zoneConcentraDetalle" hidden></div>`;
+ };
+ if(municipio){
+  // el municipio frente al resto de su departamento, en los mismos años
+  const vecinos=[...zonaMunicipios.values()].filter(item=>item.department===municipio.department)
+   .map(item=>({label:item.name,records:sumarAniosEnRango(item.annualRecords,range)}))
+   .filter(item=>item.records>0).sort((a,b)=>b.records-a.records||a.label.localeCompare(b.label,"es"));
+  const delDepartamento=suma(vecinos);
+  const propio=municipios[0].records;
+  const resto=vecinos.filter(item=>item.label!==municipio.name);
+  const puesto=vecinos.findIndex(item=>item.label===municipio.name)+1;
+  const partes=[{nombre:municipio.name,valor:propio,de:delDepartamento,lista:[{label:municipio.name,records:propio,puesto}]},
+   {nombre:`Resto de ${municipio.department}`,valor:delDepartamento-propio,de:delDepartamento,lista:resto.map(item=>({...item,puesto:vecinos.indexOf(item)+1}))}];
+  return`<div class="zone-concentra"><h5>¿Cuánto pesa en su departamento?</h5>${barra(partes)}
+   <p>${htmlSeguro(municipio.name)} reúne el ${porcentaje(propio,delDepartamento)} de los casos de ${htmlSeguro(municipio.department)} en el mismo periodo${puesto?` y ocupa el puesto ${puesto} de ${fmtData(vecinos.length)} municipios con casos`:""}. Toca un color para ver los municipios.</p></div>`;
+ }
+ const conPuesto=municipios.map((item,k)=>({...item,puesto:k+1}));
+ const primero=conPuesto.slice(0,1),siguientes=conPuesto.slice(1,10),resto=conPuesto.slice(10);
+ const partes=[{nombre:`1.º ${primero[0].label}`,valor:suma(primero),de:total,lista:primero}];
+ if(siguientes.length)partes.push({nombre:siguientes.length===1?"2.º":`Del 2.º al ${siguientes.length+1}.º`,valor:suma(siguientes),de:total,lista:siguientes});
+ if(resto.length)partes.push({nombre:`Los otros ${fmtData(resto.length)} ${resto.length===1?"municipio":"municipios"}`,valor:suma(resto),de:total,lista:resto});
+ const diez=municipios.slice(0,10);
+ const texto=resto.length
+  ?`Los ${diez.length} municipios de la lista reúnen el ${porcentaje(suma(diez),total)} de los casos; los otros ${fmtData(resto.length)} con casos suman el ${porcentaje(suma(resto),total)}. Toca un color para ver cuáles son.`
+  :`${municipios.length===1?"Solo un municipio tiene":`Los ${municipios.length} municipios con casos están en la lista;`} el primero reúne el ${porcentaje(primero[0].records,total)}. Toca un color para ver cuáles son.`;
+ return`<div class="zone-concentra"><h5>¿Qué tanto se concentran los casos?</h5>${barra(partes)}<p>${htmlSeguro(texto)}</p></div>`;
+}
+// abre o cierra la lista de municipios de un tramo; la lista se arma solo al abrirla
+function abrirConcentra(caja,indice){
+ const detalle=caja.querySelector(".zone-concentra-detalle"),grupo=concentraGrupos[indice];
+ const botones=[...caja.querySelectorAll(".zone-concentra-leyenda button")];
+ const abierto=!detalle.hidden&&detalle.dataset.grupo===String(indice);
+ botones.forEach(boton=>boton.setAttribute("aria-expanded",String(!abierto&&boton.dataset.grupo===String(indice))));
+ caja.querySelectorAll(".zone-concentra-barra button").forEach(boton=>boton.classList.toggle("apagado",!abierto&&boton.dataset.grupo!==String(indice)));
+ if(abierto||!grupo){detalle.hidden=true;detalle.innerHTML="";delete detalle.dataset.grupo;return}
+ const n=grupo.lista.length;
+ detalle.dataset.grupo=String(indice);
+ detalle.innerHTML=`<div class="zone-concentra-cab"><b><i class="t${indice}"></i>${htmlSeguro(grupo.nombre)}</b><small>${fmtData(n)} ${n===1?"municipio":"municipios"} · ${fmtData(grupo.valor)} casos · ${porcentaje(grupo.valor,grupo.de)}</small>
+  <button type="button" class="zone-concentra-cerrar" aria-label="Cerrar la lista">×</button></div>
+  <ol class="${n>12?"larga":""}">${grupo.lista.map(item=>`<li><span>${fmtData(item.puesto)}.</span><em>${htmlSeguro(item.label)}</em><b>${fmtData(item.records)}</b><small>${porcentaje(item.records,grupo.de)}</small></li>`).join("")}</ol>`;
+ detalle.hidden=false;
+}
+document.getElementById("zoneResult")?.addEventListener("click",event=>{
+ const caja=event.target.closest(".zone-concentra");
+ if(!caja)return;
+ if(event.target.closest(".zone-concentra-cerrar")){
+  const abierto=caja.querySelector(".zone-concentra-detalle").dataset.grupo;
+  abrirConcentra(caja,Number(abierto));caja.querySelector(`.zone-concentra-leyenda button[data-grupo="${abierto}"]`)?.focus();return;
+ }
+ const boton=event.target.closest("[data-grupo]");
+ if(boton)abrirConcentra(caja,Number(boton.dataset.grupo));
+});
+document.getElementById("zoneResult")?.addEventListener("keydown",event=>{
+ if(event.key!=="Escape")return;
+ const caja=event.target.closest(".zone-concentra"),detalle=caja?.querySelector(".zone-concentra-detalle");
+ if(detalle&&!detalle.hidden)caja.querySelector(".zone-concentra-cerrar").click();
+});
 function listaCorta(delitos){
  const grafico=graficaDatos(delitos,item=>item.records,item=>item.name,true);
  if(delitos.length<=10)return grafico;
@@ -1202,11 +1382,425 @@ document.getElementById("resetZoneFilters").addEventListener("click",()=>{
  zoneMunicipality.value=TODAS_ZONAS;
  renderZoneOptions();
 });
+// mapa de «Tu zona»: resalta y acerca la región, el departamento o el municipio elegido.
+// Los contornos municipales (MGN del DANE) se cargan por departamento, solo cuando se necesitan.
+const mapaZona={svg:null,vista:null,animacion:0,turno:0,deptoDibujado:"",cargas:new Map()};
+function vistaCompletaZona(){
+ return String(window.INDECOL_MAPA?.viewBox||"0 0 680 760").split(/\s+/).map(Number);
+}
+const codigoDeptoMapa=clave=>window.INDECOL_MAPA?.departments.find(item=>item.key===clave)?.code||"";
+function cargarMunicipios(codigo){
+ if(!codigo)return Promise.resolve(null);
+ if(window.INDECOL_MUNICIPIOS?.[codigo])return Promise.resolve(window.INDECOL_MUNICIPIOS[codigo]);
+ if(!mapaZona.cargas.has(codigo)){
+  mapaZona.cargas.set(codigo,new Promise(resolver=>{
+   const script=document.createElement("script");
+   script.src=`assets/data/municipios/${codigo}.js`;
+   script.onload=()=>resolver(window.INDECOL_MUNICIPIOS?.[codigo]||null);
+   // sin contornos el mapa sigue funcionando por departamento
+   script.onerror=()=>{mapaZona.cargas.delete(codigo);resolver(null);};
+   document.head.append(script);
+  }));
+ }
+ return mapaZona.cargas.get(codigo);
+}
+// misma clave que arma «Tu zona» con los nombres del catálogo (sin «(CT)», «Guajira» como «La Guajira»)
+const claveMunicipioMapa=item=>item.csvName?`${norm(nombreLugar(item.csvDepartment))}|${norm(nombreLugar(item.csvName))}`:"";
+function construirMapaZona(){
+ const contenedor=document.getElementById("zoneMap");
+ const mapa=window.INDECOL_MAPA;
+ if(!contenedor||!mapa?.departments?.length)return null;
+ const formas=mapa.departments.map(item=>`<path class="zone-depto" data-zona-depto="${htmlSeguro(item.key)}" d="${item.path}" tabindex="0" role="button" aria-label="Elegir ${htmlSeguro(nombreLugar(item.name))}"><title>${htmlSeguro(nombreLugar(item.name))}</title></path>`).join("");
+ contenedor.innerHTML=`<svg viewBox="${vistaCompletaZona().join(" ")}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Mapa de los departamentos y municipios de Colombia">${formas}</svg>`;
+ mapaZona.elegir=clave=>{
+  const info=zonaDepartamentos.get(clave);
+  if(!info)return;
+  zoneRegion.value=info.region;
+  zoneMunicipality.value=TODAS_ZONAS;
+  renderZoneOptions();
+  zoneDepartment.value=clave;
+  renderZoneOptions();
+ };
+ mapaZona.elegirMunicipio=clave=>{
+  if(!zonaMunicipios.has(clave))return false;
+  zoneMunicipality.value=clave;
+  if(zoneMunicipality.value!==clave)return false;
+  renderZona();
+  return true;
+ };
+ const activar=objetivo=>{
+  const municipio=objetivo.closest("[data-zona-muni]");
+  if(municipio){if(municipio.dataset.zonaMuni)mapaZona.elegirMunicipio(municipio.dataset.zonaMuni);return true;}
+  const forma=objetivo.closest("[data-zona-depto]");
+  if(forma){mapaZona.elegir(forma.dataset.zonaDepto);return true;}
+  return false;
+ };
+ contenedor.addEventListener("click",event=>activar(event.target));
+ contenedor.addEventListener("keydown",event=>{
+  if((event.key==="Enter"||event.key===" ")&&activar(event.target))event.preventDefault();
+ });
+ mapaZona.svg=contenedor.querySelector("svg");
+ mapaZona.vista=vistaCompletaZona();
+ return mapaZona.svg;
+}
+function dibujarMunicipios(claveDepto,lista){
+ mapaZona.svg.querySelector(".zone-munis")?.remove();
+ mapaZona.deptoDibujado="";
+ if(!lista?.length)return;
+ const ns="http://www.w3.org/2000/svg";
+ const capa=document.createElementNS(ns,"g");
+ capa.setAttribute("class","zone-munis");
+ capa.innerHTML=lista.map(item=>{
+  const clave=claveMunicipioMapa(item),datos=zonaMunicipios.get(clave);
+  const nombre=datos?.name||nombreLugar(item.name);
+  return datos
+   ?`<path class="zone-muni" data-zona-muni="${htmlSeguro(clave)}" data-codigo="${item.code}" data-nombre="${htmlSeguro(nombreLugar(item.name))}" d="${item.path}" tabindex="0" role="button" aria-label="Elegir ${htmlSeguro(nombre)}"><title>${htmlSeguro(etiquetaLugar(nombreLugar(item.name),nombre))}</title></path>`
+   :`<path class="zone-muni sin-datos" data-zona-muni="" data-codigo="${item.code}" d="${item.path}"><title>${htmlSeguro(nombre)} · sin casos reportados</title></path>`;
+ }).join("");
+ // el punto de la ubicación queda siempre encima
+ mapaZona.svg.insertBefore(capa,mapaZona.svg.querySelector(".zone-yo"));
+ mapaZona.deptoDibujado=claveDepto;
+}
+function encuadreZona(formas,minimoRelativo=.16){
+ const completa=vistaCompletaZona();
+ let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+ formas.filter(Boolean).forEach(forma=>{
+  const caja=forma.getBBox();
+  x0=Math.min(x0,caja.x);y0=Math.min(y0,caja.y);
+  x1=Math.max(x1,caja.x+caja.width);y1=Math.max(y1,caja.y+caja.height);
+ });
+ if(!Number.isFinite(x0))return completa;
+ // margen alrededor y tamaño mínimo, para que un lugar pequeño no quede gigante
+ const lado=Math.max(Math.max(x1-x0,y1-y0)*1.25,completa[2]*minimoRelativo);
+ return[(x0+x1)/2-lado/2,(y0+y1)/2-lado/2,lado,lado];
+}
+const formaDepto=clave=>mapaZona.svg.querySelector(`[data-zona-depto="${CSS.escape(clave)}"]`);
+// un municipio del SIEDCO puede ocupar varias áreas del DANE (Leticia suma las áreas no municipalizadas del Amazonas)
+const formasMunicipio=clave=>clave?[...mapaZona.svg.querySelectorAll(`[data-zona-muni="${CSS.escape(clave)}"]`)]:[];
+function moverVistaZona(destino){
+ const svg=mapaZona.svg,inicio=mapaZona.vista||vistaCompletaZona();
+ mapaZona.destino=destino;
+ cancelAnimationFrame(mapaZona.animacion);
+ const poner=vista=>{
+  mapaZona.vista=vista;svg.setAttribute("viewBox",vista.map(valor=>valor.toFixed(3)).join(" "));
+  mapaZona.alMover?.();
+  // el punto de «Usar mi ubicación» conserva su tamaño en pantalla al acercar
+  svg.querySelectorAll(".zone-yo").forEach(punto=>punto.setAttribute("r",(vista[2]*Number(punto.dataset.tamano)).toFixed(3)));
+ };
+ if(movimientoReducido.matches){poner(destino);return;}
+ const comienzo=performance.now(),duracion=650;
+ const paso=ahora=>{
+  const t=Math.min(1,(ahora-comienzo)/duracion),suave=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+  poner(inicio.map((valor,i)=>valor+(destino[i]-valor)*suave));
+  if(t<1)mapaZona.animacion=requestAnimationFrame(paso);
+ };
+ mapaZona.animacion=requestAnimationFrame(paso);
+}
+// marca el municipio elegido y acerca el mapa a él; devuelve si tiene contorno
+function enfocarMunicipio(clave){
+ mapaZona.svg.querySelectorAll(".zone-muni").forEach(forma=>{
+  const dentro=Boolean(clave)&&forma.dataset.zonaMuni===clave;
+  forma.classList.toggle("is-elegido",dentro);
+  if(forma.dataset.zonaMuni)forma.setAttribute("aria-pressed",String(dentro));
+ });
+ const formas=formasMunicipio(clave);
+ if(formas.length)moverVistaZona(encuadreZona(formas,.035));
+ const nota=document.getElementById("zoneMapaNota");
+ if(formas.length>1){
+  const nombre=zonaMunicipios.get(clave)?.name||"";
+  const areas=formas.map(forma=>forma.dataset.nombre).filter(area=>sinTildes(area)!==sinTildes(nombre));
+  nota.textContent=`SIEDCO registra en ${nombre} los casos de ${areas.join(", ")}, por eso se marcan todas esas áreas.`;
+  nota.hidden=false;
+ }
+ return formas.length>0;
+}
+function actualizarMapaZona(){
+ if(!mapaZona.svg&&!construirMapaZona())return;
+ const turno=++mapaZona.turno;
+ const region=zoneRegion.value||TODAS_ZONAS,departamento=zoneDepartment.value||TODAS_ZONAS;
+ const claveMunicipio=zonaMunicipios.has(zoneMunicipality.value)?zoneMunicipality.value:"";
+ const municipio=zonaMunicipios.get(claveMunicipio);
+ let claves=[],lugar="Colombia";
+ if(municipio){
+  claves=[departmentKey(municipio.department)];
+  lugar=`${municipio.name} · ${zonaDepartamentos.get(claves[0])?.name||municipio.department}`;
+ }else if(departamento!==TODAS_ZONAS){
+  claves=[departamento];
+  lugar=zonaDepartamentos.get(departamento)?.name||lugar;
+ }else if(region!==TODAS_ZONAS){
+  claves=[...zonaDepartamentos.entries()].filter(([,item])=>item.region===region).map(([key])=>key);
+  lugar=`Región ${zoneRegion.selectedOptions[0]?.textContent||""}`.trim();
+ }
+ const elegidos=new Set(claves);
+ mapaZona.svg.classList.toggle("con-seleccion",elegidos.size>0);
+ mapaZona.svg.querySelectorAll("[data-zona-depto]").forEach(forma=>{
+  const dentro=elegidos.has(forma.dataset.zonaDepto);
+  forma.classList.toggle("is-elegido",dentro);
+  forma.setAttribute("aria-pressed",String(dentro));
+ });
+ document.getElementById("zoneMapaLugar").textContent=lugar;
+ const nota=document.getElementById("zoneMapaNota");
+ nota.hidden=true;
+ // los municipios se dibujan cuando hay un solo departamento en pantalla
+ const deptoMunicipios=municipio||departamento!==TODAS_ZONAS?claves[0]:"";
+ if(!deptoMunicipios){
+  dibujarMunicipios("",null);
+  moverVistaZona(encuadreZona(claves.map(formaDepto)));
+  return Promise.resolve();
+ }
+ if(mapaZona.deptoDibujado!==deptoMunicipios)dibujarMunicipios("",null);
+ if(!(municipio&&mapaZona.deptoDibujado===deptoMunicipios&&enfocarMunicipio(claveMunicipio)))moverVistaZona(encuadreZona([formaDepto(deptoMunicipios)]));
+ return cargarMunicipios(codigoDeptoMapa(deptoMunicipios)).then(lista=>{
+  if(turno!==mapaZona.turno)return;
+  if(mapaZona.deptoDibujado!==deptoMunicipios)dibujarMunicipios(deptoMunicipios,lista);
+  if(municipio&&!enfocarMunicipio(claveMunicipio)){
+   nota.textContent="Este municipio no aparece en el mapa municipal del DANE de 2024; se muestra su departamento.";
+   nota.hidden=false;
+   moverVistaZona(encuadreZona([formaDepto(deptoMunicipios)]));
+  }else if(!municipio)enfocarMunicipio("");
+ });
+}
+// «Usar mi ubicación»: la posición se usa solo en este navegador, no se envía a ningún servidor
+function puntoEnMapa(longitud,latitud){
+ const p=window.INDECOL_MAPA?.projection;
+ if(!p)return null;
+ return[p.offsetX+(longitud-p.minLon)*p.lonScale*p.scale,p.offsetY+(p.maxLat-latitud)*p.scale];
+}
+// busca la forma que contiene el punto; cerca de un límite o de la costa el GPS puede caer un poco por fuera
+function formaEnPunto(formas,x,y,pasos){
+ const dentro=(px,py)=>formas.find(forma=>forma.isPointInFill(new DOMPoint(px,py)));
+ let forma=dentro(x,y);
+ for(const radio of pasos){
+  for(let angulo=0;angulo<360&&!forma;angulo+=30){
+   forma=dentro(x+radio*Math.cos(angulo*Math.PI/180),y+radio*Math.sin(angulo*Math.PI/180));
+  }
+  if(forma)break;
+ }
+ return forma||null;
+}
+async function puntoEnIslas(x,y){
+ const lista=await cargarMunicipios(codigoDeptoMapa("san andres"));
+ const lienzo=document.createElement("canvas").getContext("2d");
+ return Boolean(lista?.some(item=>[0,.3,.6].some(radio=>[0,90,180,270].some(angulo=>
+  lienzo.isPointInPath(new Path2D(item.path),x+radio*Math.cos(angulo*Math.PI/180),y+radio*Math.sin(angulo*Math.PI/180))))));
+}
+function quitarMarcaUbicacion(){
+ mapaZona.svg?.querySelectorAll(".zone-yo").forEach(punto=>punto.remove());
+}
+function marcarUbicacion(x,y){
+ quitarMarcaUbicacion();
+ const ns="http://www.w3.org/2000/svg",ancho=(mapaZona.vista||vistaCompletaZona())[2];
+ [["zone-yo zone-yo-halo",.035],["zone-yo zone-yo-punto",.014]].forEach(([clase,tamano])=>{
+  const punto=document.createElementNS(ns,"circle");
+  punto.setAttribute("class",clase);punto.setAttribute("cx",x.toFixed(3));punto.setAttribute("cy",y.toFixed(3));
+  punto.dataset.tamano=tamano;punto.setAttribute("r",(ancho*tamano).toFixed(3));
+  const titulo=document.createElementNS(ns,"title");titulo.textContent="Tu ubicación";punto.append(titulo);
+  mapaZona.svg.append(punto);
+ });
+}
+function iniciarUbicacionZona(){
+ const boton=document.getElementById("zoneUbicacion"),estado=document.getElementById("zoneUbicacionEstado");
+ if(!boton)return;
+ if(!("geolocation" in navigator)){boton.hidden=true;return;}
+ const sinPunto=texto=>texto.replace(/\.$/,"");
+ boton.addEventListener("click",()=>{
+  if(!mapaZona.svg&&!construirMapaZona())return;
+  boton.disabled=true;
+  estado.textContent="Buscando tu ubicación… Si el navegador lo pregunta, acepta compartirla.";
+  navigator.geolocation.getCurrentPosition(async posicion=>{
+   const {longitude,latitude,accuracy}=posicion.coords;
+   const punto=puntoEnMapa(longitude,latitude);
+   const depto=punto&&formaEnPunto([...mapaZona.svg.querySelectorAll("[data-zona-depto]")],...punto,[1,2,3,4]);
+   let clave=depto?.dataset.zonaDepto||"";
+   // el contorno departamental no trae Providencia ni los cayos: se buscan en los municipios de San Andrés
+   if(!clave&&punto&&await puntoEnIslas(...punto))clave="san andres";
+   if(!clave||!zonaDepartamentos.has(clave)){
+    boton.disabled=false;
+    quitarMarcaUbicacion();
+    estado.textContent="Tu ubicación parece estar fuera de Colombia. Elige el lugar en los filtros.";
+    return;
+   }
+   mapaZona.elegir(clave);
+   marcarUbicacion(...punto);
+   const nombreDepto=sinPunto(zonaDepartamentos.get(clave).name);
+   const precision=accuracy>1000?` La precisión es de unos ${fmtData(Math.round(accuracy/1000))} km: revisa que el municipio sea el tuyo.`:"";
+   await cargarMunicipios(codigoDeptoMapa(clave));
+   await actualizarMapaZona();
+   boton.disabled=false;
+   const forma=formaEnPunto([...mapaZona.svg.querySelectorAll(".zone-muni")],...punto,[.1,.25,.5,1]);
+   if(forma?.dataset.zonaMuni&&mapaZona.elegirMunicipio(forma.dataset.zonaMuni)){
+    const municipio=zonaMunicipios.get(forma.dataset.zonaMuni).name,area=forma.dataset.nombre;
+    // solo se aclara cuando el área es otra, no cuando cambia la forma de escribir el nombre (Bogotá, D.C.)
+    const otraArea=formasMunicipio(forma.dataset.zonaMuni).length>1&&sinTildes(area)!==sinTildes(municipio);
+    const lugar=otraArea?`${area} (SIEDCO lo registra en ${municipio})`:municipio;
+    estado.textContent=`Estás en ${sinPunto(etiquetaLugar(lugar,nombreDepto).replace(" · ",", "))}.${precision}`;
+   }else{
+    estado.textContent=`Estás en ${nombreDepto}. No encontramos datos de tu municipio: elígelo en la lista.`;
+   }
+  },error=>{
+   boton.disabled=false;
+   estado.textContent=error.code===error.PERMISSION_DENIED
+    ?"No diste permiso para usar tu ubicación. Puedes activarlo en el navegador o elegir el lugar en los filtros."
+    :"No se pudo obtener tu ubicación. Inténtalo de nuevo o elige el lugar en los filtros.";
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+ });
+ document.getElementById("resetZoneFilters").addEventListener("click",()=>{
+  quitarMarcaUbicacion();
+  estado.textContent="";
+ });
+}
+iniciarUbicacionZona();
+// + y −: acercan o alejan sobre el centro de lo que se ve; cerca del todo se puede arrastrar
+function iniciarZoomZona(){
+ const mas=document.getElementById("zoneZoomMas"),menos=document.getElementById("zoneZoomMenos");
+ if(!mas)return;
+ const completa=vistaCompletaZona();
+ const minimo=completa[2]*.02;
+ const acercado=vista=>vista[2]<completa[2]-.5||vista[3]<completa[3]-.5;
+ const actualizarBotones=()=>{
+  const vista=mapaZona.vista||completa;
+  mas.disabled=vista[2]<=minimo*1.01;
+  menos.disabled=!acercado(vista);
+  mapaZona.svg?.classList.toggle("acercado",acercado(vista));
+ };
+ mapaZona.alMover=actualizarBotones;
+ const zoom=factor=>{
+  if(!mapaZona.svg&&!construirMapaZona())return;
+  // se parte de la vista final, no de la animación en curso, para que varios clics seguidos sumen
+  const [x,y,ancho,alto]=mapaZona.destino||mapaZona.vista||completa;
+  const nuevoAncho=Math.max(minimo,ancho*factor),escala=nuevoAncho/ancho;
+  // al alejar más allá del país completo se vuelve a la vista inicial
+  if(nuevoAncho>=completa[2]||alto*escala>=completa[3]){moverVistaZona(completa);return;}
+  const cx=x+ancho/2,cy=y+alto/2;
+  moverVistaZona([cx-nuevoAncho/2,cy-alto*escala/2,nuevoAncho,alto*escala]);
+ };
+ mas.addEventListener("click",()=>zoom(1/1.6));
+ menos.addEventListener("click",()=>zoom(1.6));
+ // arrastrar el mapa acercado; un arrastre no cuenta como clic sobre un municipio
+ const lienzo=document.getElementById("zoneMap");
+ let arrastre=null,evitarClic=false;
+ lienzo.addEventListener("pointerdown",event=>{
+  const vista=mapaZona.vista;
+  if(!mapaZona.svg||!vista||!acercado(vista)||event.button>0)return;
+  arrastre={id:event.pointerId,x:event.clientX,y:event.clientY,vista:[...vista],movido:false};
+ });
+ lienzo.addEventListener("pointermove",event=>{
+  if(!arrastre||event.pointerId!==arrastre.id)return;
+  const dx=event.clientX-arrastre.x,dy=event.clientY-arrastre.y;
+  if(!arrastre.movido&&Math.hypot(dx,dy)<5)return;
+  if(!arrastre.movido){arrastre.movido=true;lienzo.setPointerCapture(event.pointerId);mapaZona.svg.classList.add("arrastrando");cancelAnimationFrame(mapaZona.animacion);}
+  const caja=mapaZona.svg.getBoundingClientRect(),v=arrastre.vista;
+  const escala=Math.max(v[2]/caja.width,v[3]/caja.height);
+  const vista=[v[0]-dx*escala,v[1]-dy*escala,v[2],v[3]];
+  mapaZona.vista=mapaZona.destino=vista;
+  mapaZona.svg.setAttribute("viewBox",vista.map(valor=>valor.toFixed(3)).join(" "));
+ });
+ const soltar=event=>{
+  if(!arrastre||event.pointerId!==arrastre.id)return;
+  if(arrastre.movido){evitarClic=true;setTimeout(()=>evitarClic=false,0);}
+  mapaZona.svg?.classList.remove("arrastrando");
+  arrastre=null;
+ };
+ lienzo.addEventListener("pointerup",soltar);
+ lienzo.addEventListener("pointercancel",soltar);
+ lienzo.addEventListener("click",event=>{if(evitarClic){event.stopImmediatePropagation();event.preventDefault();}},true);
+ actualizarBotones();
+}
+iniciarZoomZona();
+// casilla de municipio: se elige de la lista o se escribe y aparecen sugerencias desde la primera letra.
+// El <select id="zoneMunicipality"> oculto sigue guardando la elección (y respeta región y departamento).
+function sincronizarComboMunicipio(){
+ const campo=document.getElementById("zoneMunicipioTexto");
+ if(!campo||document.activeElement===campo)return;
+ campo.value=zoneMunicipality.value===TODAS_ZONAS?"":zoneMunicipality.selectedOptions[0]?.textContent||"";
+}
+function iniciarComboMunicipio(){
+ const campo=document.getElementById("zoneMunicipioTexto"),lista=document.getElementById("zoneMunicipioLista");
+ const abrir=document.getElementById("zoneMunicipioAbrir");
+ if(!campo)return;
+ let visibles=[],activa=-1;
+ const textoElegido=()=>zoneMunicipality.value===TODAS_ZONAS?"":zoneMunicipality.selectedOptions[0]?.textContent||"";
+ const cerrar=()=>{lista.hidden=true;campo.setAttribute("aria-expanded","false");campo.removeAttribute("aria-activedescendant");activa=-1;};
+ const resaltar=(texto,consulta)=>{
+  const inicio=consulta?norm(texto).indexOf(consulta):-1;
+  if(inicio<0)return htmlSeguro(texto);
+  return`${htmlSeguro(texto.slice(0,inicio))}<mark>${htmlSeguro(texto.slice(inicio,inicio+consulta.length))}</mark>${htmlSeguro(texto.slice(inicio+consulta.length))}`;
+ };
+ const marcar=indice=>{
+  activa=indice;
+  lista.querySelectorAll("[data-i]").forEach((item,i)=>item.setAttribute("aria-selected",String(i===indice)));
+  const actual=lista.querySelector(`[aria-selected="true"]`);
+  if(actual){campo.setAttribute("aria-activedescendant",actual.id);actual.scrollIntoView({block:"nearest"});}
+ };
+ // todo=true muestra la lista completa (al abrir); si no, filtra por lo escrito
+ const mostrar=(todo=false)=>{
+  const consulta=todo?"":norm(campo.value.trim()).replace(/[.,·]/g," ").replace(/\s+/g," ").trim();
+  const opciones=[...zoneMunicipality.options].map(opcion=>{
+   const [nombre,depto=""]=opcion.textContent.split(" · ");
+   return{valor:opcion.value,nombre,depto,buscar:norm(nombre),buscarTodo:norm(opcion.textContent).replace(/[.,·]/g," ")};
+  });
+  if(!consulta){
+   visibles=opciones;
+  }else{
+   const palabras=consulta.split(" ");
+   visibles=opciones.filter(item=>item.valor!==TODAS_ZONAS&&palabras.every(palabra=>item.buscarTodo.includes(palabra)))
+    .map(item=>({...item,orden:item.buscar.startsWith(consulta)?0:item.buscar.split(/\s+/).some(parte=>parte.startsWith(palabras[0]))?1:2}))
+    .sort((a,b)=>a.orden-b.orden||compararTexto(a.nombre,b.nombre));
+  }
+  const palabra=consulta.split(" ")[0];
+  lista.innerHTML=visibles.length?visibles.map((item,i)=>`<span class="zone-opcion" id="zoneMuniOp${i}" role="option" aria-selected="false" data-i="${i}"><b>${item.valor===TODAS_ZONAS?"Todos los municipios":resaltar(item.nombre,palabra)}</b>${item.depto?`<small>${htmlSeguro(item.depto)}</small>`:""}</span>`).join("")
+   :`<span class="zone-opcion vacia" role="option" aria-disabled="true">No encontramos ese municipio${zoneDepartment.value!==TODAS_ZONAS||zoneRegion.value!==TODAS_ZONAS?" en la región o el departamento elegidos":""}. Revisa cómo se escribe.</span>`;
+  lista.hidden=false;campo.setAttribute("aria-expanded","true");
+  const elegido=visibles.findIndex(item=>item.valor===zoneMunicipality.value);
+  marcar(consulta?(visibles.length?0:-1):Math.max(0,elegido));
+ };
+ const elegir=item=>{
+  if(!item)return;
+  cerrar();
+  campo.value=item.valor===TODAS_ZONAS?"":`${item.nombre}${item.depto?` · ${item.depto}`:""}`;
+  const municipio=zonaMunicipios.get(item.valor);
+  // al elegir un municipio también quedan su región y su departamento, para ubicar a la persona
+  if(municipio&&(mapaZona.svg||construirMapaZona())){
+   mapaZona.elegir(departmentKey(municipio.department));
+   mapaZona.elegirMunicipio(item.valor);
+   return;
+  }
+  zoneMunicipality.value=item.valor;
+  zoneMunicipality.dispatchEvent(new Event("change"));
+ };
+ campo.addEventListener("input",()=>mostrar(!campo.value.trim()));
+ campo.addEventListener("focus",()=>{campo.select();mostrar(true);});
+ // también al hacer clic, por si la casilla ya tenía el foco y la lista estaba cerrada
+ campo.addEventListener("click",()=>{if(lista.hidden)mostrar(true);});
+ campo.addEventListener("keydown",event=>{
+  if(event.key==="ArrowDown"||event.key==="ArrowUp"){
+   event.preventDefault();
+   if(lista.hidden){mostrar(true);return;}
+   if(visibles.length)marcar((activa+(event.key==="ArrowDown"?1:-1)+visibles.length)%visibles.length);
+  }else if(event.key==="Enter"){
+   if(!lista.hidden&&visibles[activa]){event.preventDefault();elegir(visibles[activa]);}
+  }else if(event.key==="Escape"){cerrar();campo.value=textoElegido();}
+ });
+ // mousedown: se elige antes de que la casilla pierda el foco
+ lista.addEventListener("mousedown",event=>{
+  const opcion=event.target.closest("[data-i]");
+  event.preventDefault();
+  if(opcion)elegir(visibles[Number(opcion.dataset.i)]);
+ });
+ abrir.addEventListener("mousedown",event=>{
+  event.preventDefault();
+  if(lista.hidden){campo.focus();mostrar(true);}else cerrar();
+ });
+ // si se sale sin elegir, la casilla vuelve a mostrar lo que está elegido
+ campo.addEventListener("blur",()=>setTimeout(()=>{cerrar();campo.value=textoElegido();},120));
+ sincronizarComboMunicipio();
+}
+iniciarComboMunicipio();
 // descargas: archivos ya preparados por scripts/generar_descargas.py
 function iniciarDescargas(){
  const selector=document.getElementById("zoneAnnualCsvYear"),enlace=document.getElementById("exportAnnualZoneCsv");
  const archivos=window.INDECOL_DESCARGAS;
- const megas=bytes=>`${(bytes/1e6).toLocaleString("es-CO",{maximumFractionDigits:1})} MB`;
+ const megas=bytes=>`${fmtData(Math.round(bytes/1e6))} MB`;
  selector.innerHTML=`<option value="completo">CSV completo (${CATALOGO.years[0]}–${CATALOGO.years.at(-1)})</option>${CATALOGO.years
   .filter(year=>archivos[year]).map(year=>`<option value="${year}">${etiquetaAnual(year)}</option>`).join("")}`;
  const mostrar=()=>{
@@ -1226,11 +1820,9 @@ renderComparaMunicipios();
 function registrosDepartamento(selectedKey){
  const crimes=[];
  let total=0;
+ const range=rangoAnalisisActual();
  DELITOS_DATA.forEach(crime=>{
-  const records=(crime.municipalityData||[]).reduce((sum,item)=>
-   departmentKey(item.department)===selectedKey
-    ?sum+registrosEnRango(item.years)
-    :sum,0);
+  const records=casosDeptoEnRango(crime,selectedKey,range);
   if(records){
    total+=records;
    crimes.push({name:crime.name,records});
@@ -1252,6 +1844,32 @@ if(!mapaDepartamentos?.departments?.length){
 const departmentMap=document.getElementById("departmentMap");
 const departmentSelection=document.getElementById("departmentSelection");
 const departmentCrimes=document.getElementById("departmentCrimes");
+// recuadro del mapa: el total cubre todo el período elegido; promedios y año mayor, solo años cerrados
+function resumenPeriodo(nombre,casosDelAnio,{startYear,endYear}){
+ const years=CATALOGO.years.filter(year=>year>=startYear&&year<=endYear);
+ const cerrados=years.filter(year=>periodosCompletos.has(year));
+ const abiertos=years.filter(year=>!periodosCompletos.has(year));
+ const sumar=lista=>lista.reduce((sum,year)=>sum+casosDelAnio(year),0);
+ const total=sumar(years);
+ const mesFinal=year=>MESES_COMPLETOS[coberturaAnual.get(year).monthsAvailable.at(-1)-1];
+ const titulo=years.length>1?`Años ${years[0]}–${years.at(-1)}`
+  :cerrados.length?`Año cerrado ${years[0]}`:`Año en curso ${years[0]}`;
+ let datos=[];
+ if(cerrados.length>1){
+  const mayor=cerrados.reduce((a,b)=>casosDelAnio(b)>casosDelAnio(a)?b:a);
+  datos=[["Promedio por año",fmtData(Math.round(sumar(cerrados)/cerrados.length))],["Año con más casos",total?mayor:"—"]];
+ }else if(years.length>1){
+  datos=years.map(year=>[`Casos en ${year}`,fmtData(casosDelAnio(year))]);
+ }else if(cerrados.length){
+  const dias=new Date(cerrados[0],1,29).getMonth()===1?366:365;
+  datos=[["Promedio por mes",fmtData(Math.round(total/12))],["Promedio por día",fmtData(Math.round(total/dias))]];
+ }
+ const nota=abiertos.length?`${abiertos.join(", ")} va solo hasta ${mesFinal(abiertos.at(-1))}, mes incompleto${cerrados.length>1?", y no entra en el promedio":""}.`:"";
+ return`<strong>${htmlSeguro(nombre)}</strong><small class="ms-periodo">${titulo}</small>
+  <div class="ms-total"><b>${fmtData(total)}</b><small>casos reportados</small></div>
+  ${datos.length?`<dl class="ms-datos">${datos.map(([rotulo,valor])=>`<div><dt>${rotulo}</dt><dd>${valor}</dd></div>`).join("")}</dl>`:""}
+  <small class="ms-nota">${nota} Incluye capturas y otros resultados de la Policía.</small>`;
+}
 function renderDepartmentDetails(key){
  const picker=document.getElementById("departmentPicker");
  if(picker)picker.value=key||"";
@@ -1259,10 +1877,10 @@ function renderDepartmentDetails(key){
  const name=departamento||"Colombia";
  const {total,crimes}=departamento?registrosDepartamento(key):registrosNacionales();
  const {startYear,endYear}=rangoAnalisisActual();
- const tasa=departamento
-  ?tasaAnual(year=>casosDepartamentales().get(key)?.get(year)||0,POBLACION.departments[key],{startYear,endYear})
-  :tasaDelPais(casosDepartamentales(),{startYear,endYear});
- departmentSelection.innerHTML=`<strong>${htmlSeguro(name)}</strong><span>${fmtData(total)} casos · ${startYear}–${endYear} · ${departamento?`${porcentaje(total,totalTerritorialRecords)} del total territorial`:"todo el país"}${tasa===null?"":` · ${fmtTasa(tasa)} al año por cada 100.000 habitantes`}</span>`;
+ const casosDelAnio=year=>departamento
+  ?casosDepartamentales().get(key)?.get(year)||0
+  :DELITOS_DATA.reduce((sum,crime)=>sum+registrosEnRango(crime.years,{startYear:year,endYear:year}),0);
+ departmentSelection.innerHTML=resumenPeriodo(name,casosDelAnio,{startYear,endYear});
  if(!total){
   departmentCrimes.innerHTML=`<p class="data-empty">No se encontraron casos SIEDCO asociados a ${htmlSeguro(name)}.</p>`;
   return;
@@ -1300,10 +1918,12 @@ let departmentTotals=new Map(mapaDepartamentos.departments.map(item=>[
 let totalTerritorialRecords=[...departmentTotals.values()].reduce((sum,value)=>sum+value,0);
 let largestDepartment=Math.max(1,...departmentTotals.values());
 const mapaPorTasa=()=>document.getElementById("mapMode").value==="tasa"&&aniosParaTasa(rangoAnalisisActual()).length>0;
+// colores de la página: crema = menos casos, azul oscuro = más casos
+const ESCALA_MAPA=[[232,218,192],[24,50,74]];
 function departmentColor(total,mayor=largestDepartment){
- const intensity=Math.sqrt(total/mayor);
- const desde=[232,218,192],hasta=[24,50,74];
- return `rgb(${desde.map((canal,i)=>Math.round(canal+(hasta[i]-canal)*intensity)).join(", ")})`;
+ const posicion=Math.sqrt(total/mayor)*(ESCALA_MAPA.length-1);
+ const tramo=Math.min(Math.floor(posicion),ESCALA_MAPA.length-2),parte=posicion-tramo;
+ return `rgb(${ESCALA_MAPA[tramo].map((canal,i)=>Math.round(canal+(ESCALA_MAPA[tramo+1][i]-canal)*parte)).join(", ")})`;
 }
 const departmentOptions=[...mapaDepartamentos.departments]
  .sort((a,b)=>a.name.localeCompare(b.name,"es"));
@@ -1386,27 +2006,18 @@ function renderDepartmentComparison(){
  const menor=mayor.name===firstName?{name:secondName,data:secondData}:{name:firstName,data:firstData};
  const brecha=[...rows].sort((a,b)=>Math.abs(b.first-b.second)-Math.abs(a.first-a.second))[0];
  const compartidos=rows.filter(item=>item.first&&item.second).length;
- const lecturaComparacion=`${mayor.name} registra ${fmtData(mayor.data.total)} casos entre ${startYear} y ${endYear}${menor.data.total?`, ${fmtDecimal((mayor.data.total/menor.data.total-1)*100)}% más que ${menor.name} (${fmtData(menor.data.total)})`:`, mientras ${menor.name} no tiene casos en el periodo`}. El delito principal es ${firstData.crimes[0]?.name||"—"} en ${firstName} y ${secondData.crimes[0]?.name||"—"} en ${secondName}.${brecha?` La mayor diferencia aparece en ${brecha.name}: ${fmtData(Math.abs(brecha.first-brecha.second))} casos de distancia.`:""} ${compartidos} de los ${rows.length} delitos de la tabla tienen casos en ambos departamentos.`;
+ const lecturaComparacion=`${mayor.name} registra ${fmtData(mayor.data.total)} casos entre ${startYear} y ${endYear}${menor.data.total?`, ${fmtCambio((mayor.data.total/menor.data.total-1)*100)}% más que ${menor.name} (${fmtData(menor.data.total)})`:`, mientras ${menor.name} no tiene casos en el periodo`}. ${firstData.crimes[0]?.name&&firstData.crimes[0].name===secondData.crimes[0]?.name?`En ambos el delito principal es ${firstData.crimes[0].name}.`:`El delito principal es ${firstData.crimes[0]?.name||"—"} en ${firstName} y ${secondData.crimes[0]?.name||"—"} en ${secondName}.`}${brecha?` La mayor diferencia aparece en ${brecha.name}: ${fmtData(Math.abs(brecha.first-brecha.second))} casos de distancia.`:""} ${compartidos} de los ${rows.length} delitos de la tabla tienen casos en ambos departamentos.`;
  const range={startYear,endYear};
  const comparados=rankingTasas(casosDepartamentales(),range).filter(item=>item.key===first||item.key===second);
- const habitantes=[first,second].map(key=>POBLACION.departments[key]);
- // tasa de un delito: casos de los años completos entre la población de esos años
- const tasaDelito=(nombre,i)=>{
-  const clave=[first,second][i];
-  const delito=DELITOS_DATA.find(crime=>crime.name===nombre);
-  const anios=casosPorDepartamento([delito]).get(clave);
-  return tasaAnual(year=>anios?.get(year)||0,habitantes[i],range);
- };
- const celda=(valor,nombre,i)=>{const tasa=tasaDelito(nombre,i);return `${fmtData(valor)}${tasa===null?"":`<small>${fmtTasa(tasa)}</small>`}`};
  result.innerHTML=`<p>Compara los casos SIEDCO de ${startYear}–${endYear} y la tasa según la población de cada departamento. Se muestran los delitos con mayor volumen en cualquiera de los dos.</p>
  <div class="department-compare-chart">${graficaDatos(
   [{label:firstName,value:firstData.total},{label:secondName,value:secondData.total}],
   item=>item.value,item=>item.label,true)}</div>
  ${comparados.length===2?`<h5>Casos al año por cada 100.000 habitantes (${textoAniosTasa(range)})</h5><div class="department-compare-chart">${graficaDatos(comparados,item=>redondearTasa(item.tasa),item=>item.label,true)}</div>`:""}
  ${parrafoLectura(`${lecturaComparacion}${comparados.length===2?` Teniendo en cuenta la población, la tasa más alta es la de ${comparados[0].label}: ${fmtTasa(comparados[0].tasa)} frente a ${fmtTasa(comparados[1].tasa)} de ${comparados[1].label}.`:""}`)}
- <div class="department-compare-table-wrap"><table><caption>Diez delitos con mayor conteo combinado · ${startYear}–${endYear}${comparados.length===2?"; debajo de cada cifra, la tasa anual por cada 100.000 habitantes":""}</caption>
+ <div class="department-compare-table-wrap"><table><caption>Diez delitos con mayor conteo combinado · ${startYear}–${endYear}</caption>
  <thead><tr><th scope="col">Delito</th><th scope="col">${htmlSeguro(firstName)}</th><th scope="col">${htmlSeguro(secondName)}</th></tr></thead>
- <tbody>${rows.map(item=>`<tr><th scope="row">${htmlSeguro(item.name)}</th><td>${celda(item.first,item.name,0)}</td><td>${celda(item.second,item.name,1)}</td></tr>`).join("")}</tbody>
+ <tbody>${rows.map(item=>`<tr><th scope="row">${htmlSeguro(item.name)}</th><td>${fmtData(item.first)}</td><td>${fmtData(item.second)}</td></tr>`).join("")}</tbody>
  </table></div>`;
  animarAnalisis(result.closest(".data-animate"));
  mostrarAlBajar(result);
@@ -1463,7 +2074,7 @@ if(rpubsCases)rpubsCases.textContent=fmtData(CATALOGO.totalCases);
  const depto=mapaDepartamentos.departments.find(item=>item.key===clave)?.name;
  const categoria=[...CATEGORIAS].sort((a,b)=>casos(b)-casos(a))[0];
  destino.innerHTML=[
-  [`${cambio>=0?"+":"−"}${fmtDecimal(Math.abs(cambio))}%`,"Evolución",`Los casos pasaron de ${fmtData(primero[1])} en ${primero[0]} a ${fmtData(ultimo[1])} en ${ultimo[0]}, los años completos de los extremos.`],
+  [textoVariacion(cambio),"Evolución",`Los casos pasaron de ${fmtData(primero[1])} en ${primero[0]} a ${fmtData(ultimo[1])} en ${ultimo[0]}, los años completos de los extremos.`],
   [porcentaje(casosDepto,totalTerritorialRecords),"Territorio",`${depto} concentra la mayor parte de los casos con departamento identificado: ${fmtData(casosDepto)}.`],
   [porcentaje(casos(categoria),CATALOGO.totalCases),"Categoría",`${categoria.name} es la categoría con más casos: ${fmtData(casos(categoria))}.`]
  ].map(([cifra,tema,texto])=>`<article><span>${tema}</span><strong>${cifra}</strong><p>${htmlSeguro(texto)}</p></article>`).join("");
@@ -1489,42 +2100,96 @@ const INFO=[
  {title:"Qué es Indecol",visual:'<img class="info-brand-logo" src="assets/images/logo-principal.png" alt="Logotipo de Indecol">',text:"Indecol significa Indicadores Delictivos en Colombia. Es una página para explorar los casos reportados por delito, año y territorio, pensada para estudiantes, periodistas, autoridades locales y cualquier ciudadano que quiera entender mejor su entorno con datos."},
  {title:"Fuente",visual:'<div class="info-source-mark"><img src="assets/images/escudo-policia-nacional.png" alt="Escudo de la Policía Nacional de Colombia"><span><strong>SIEDCO</strong><small>Policía Nacional de Colombia</small></span></div>',text:`Los datos provienen del Sistema de Información Estadístico, Delincuencial, Contravencional y Operativo (SIEDCO), de la Policía Nacional. Aquí se suma la columna casos de ${CATALOGO.years[0]} a ${CATALOGO.years.at(-1)} para su consulta. SIEDCO consolida las denuncias y actuaciones registradas por la Policía en todo el país.`,link:"https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html",linkLabel:"Visitar el portal oficial"},
  {title:"Cobertura",visual:mapaCobertura,text:`La base reúne ${fmtData(CATALOGO.totalCases)} casos entre ${CATALOGO.years[0]} y ${CATALOGO.years.at(-1)} y registra ${CATALOGO.crimeCount} delitos, agrupados en ${CATALOGO.categoryCount} categorías; la incautación de estupefacientes se mide en toneladas, no en casos. Incluye ${mapaDepartamentos.departments.length} departamentos y ${fmtData(zonaMunicipios.size)} municipios; en el mapa de Análisis puedes explorar los casos por departamento.`},
- {title:"Cómo leer los datos",visual:'<svg class="info-reading-icon" viewBox="0 0 120 90" aria-hidden="true"><path d="M12 75h96M22 68V47h17v21M52 68V29h17v39M82 68V15h17v53" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="7"></path><path d="m18 35 25-15 24 2 28-14" fill="none" stroke="var(--oro-d)" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"></path><circle cx="18" cy="35" r="4" fill="var(--oro-d)"></circle><circle cx="43" cy="20" r="4" fill="var(--oro-d)"></circle><circle cx="67" cy="22" r="4" fill="var(--oro-d)"></circle><circle cx="95" cy="8" r="4" fill="var(--oro-d)"></circle></svg>',text:`Cada cifra suma la columna casos de la base final. Los gráficos comparan los casos por delito y territorio, y bajo cada uno encontrarás una lectura con sus cifras clave. ${CATALOGO.yearCoverage?.at(-1)?.complete===false?`El periodo ${CATALOGO.yearCoverage.at(-1).year} incluye datos hasta ${MESES_COMPLETOS[CATALOGO.yearCoverage.at(-1).monthsAvailable.at(-1)-1]}, mes que puede estar incompleto.`:""}`}
+ {title:"Cómo leer los datos",visual:'<svg class="info-reading-icon" viewBox="0 0 120 90" aria-hidden="true"><path d="M12 75h96M22 68V47h17v21M52 68V29h17v39M82 68V15h17v53" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="7"></path><path d="m18 35 25-15 24 2 28-14" fill="none" stroke="var(--oro-d)" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"></path><circle cx="18" cy="35" r="4" fill="var(--oro-d)"></circle><circle cx="43" cy="20" r="4" fill="var(--oro-d)"></circle><circle cx="67" cy="22" r="4" fill="var(--oro-d)"></circle><circle cx="95" cy="8" r="4" fill="var(--oro-d)"></circle></svg>',text:`Cada cifra suma la columna casos de la base final. Los gráficos comparan los casos por delito y territorio, y bajo cada uno encontrarás una lectura con sus cifras clave. ${CATALOGO.yearCoverage?.at(-1)?.complete===false?`El periodo ${CATALOGO.yearCoverage.at(-1).year} incluye datos hasta ${MESES_COMPLETOS[CATALOGO.yearCoverage.at(-1).monthsAvailable.at(-1)-1]}, mes que está incompleto.`:""}`}
 ];
 const RETRATO_PALETAS=["#d9b8a5","#c99e82","#e4c4a0","#b9856d","#d8aa83","#c8a9a0","#dfb994","#ae806b"];
-const integrantes=Array.from({length:22},(_,index)=>{
- const numero=index+1;
- const rol=numero===1?"Líder de Backend":numero===2?"Líder de Frontend":numero<=7?"Equipo Frontend":"Equipo Backend";
- return{
-  id:numero<=2?"leader":"member",
-  numero:String(numero).padStart(2,"0"),
-  nombre:`Integrante ${String(numero).padStart(2,"0")}`,
-  tono:RETRATO_PALETAS[index%RETRATO_PALETAS.length],
-  desc:rol
- };
-});
+// cada persona: nombre y, en las mujeres, el peinado de su retrato
+const personas=(desc,lista,id="member")=>lista.map(([nombre,peinado])=>({id,nombre,peinado,desc}));
+const integrantes=[
+ ...personas("Líder del equipo",[["David Guzman"],["David Leal"]],"leader"),
+ ...personas("Equipo Frontend",[["Silvana Fernandez","largo"],["Jariuna Causado","recogido"],["Kevin Rodriguez"],["Juan Cabarcas"],["Daniel Ramirez"],["Carlos Suarez"]]),
+ ...personas("Equipo Backend",[["Jaider Romero"],["Neider Peñaranda"],["Francisco Ayala"],["Reinaldo Suarez"],["Luis Buzon"],["Luis Fontalvo"],["Sebastian Bornacelli"],["Jose Manga"],["Juan Sandoval"],["Cesar Pedroza"],["Eduardo Pasion"],["Kenn Narvaez"],["Jorge Barragan"],["Hector Astudillo"]])
+].map((persona,index)=>({...persona,numero:String(index+1).padStart(2,"0"),tono:RETRATO_PALETAS[index%RETRATO_PALETAS.length]}));
+// pelo detrás y delante de la cara, color de la ropa y detalles de cada retrato
+const detallesMujer=color=>`<path d="M59 70q7-5 14 0M87 70q7-5 14 0" fill="none" stroke="#302b2a" stroke-width="2.4" stroke-linecap="round"/><circle cx="42" cy="93" r="4" fill="${color}"/><circle cx="118" cy="93" r="4" fill="${color}"/>`;
+const RETRATOS={
+ corto:{ropa:"#203d56",detras:"",detalles:"",
+  delante:'<path d="M42 70c-4-36 14-54 41-53 28 1 40 22 34 52-9-5-16-16-19-27-12 13-31 19-56 18z" fill="#302b2a"/>'},
+ largo:{ropa:"#9c7230",detalles:detallesMujer("#e6bf8b"),
+  detras:'<path d="M80 17c-33 0-48 24-48 55 0 28-5 47-13 62 15 11 35 11 47 3h28c12 8 32 8 47-3-8-15-13-34-13-62 0-31-15-55-48-55z" fill="#302b2a"/>',
+  delante:'<path d="M41 79c-5-36 12-58 39-58s44 22 39 58c-8-9-13-20-15-32-14 16-35 26-63 32z" fill="#302b2a"/>'},
+ recogido:{ropa:"#7a3f4d",detalles:detallesMujer("#f7c76b"),
+  detras:'<circle cx="80" cy="22" r="19" fill="#4a2f23"/><path d="M80 24c-31 0-45 22-45 50 0 14-2 24-8 33 12 6 24 3 30-5h46c6 8 18 11 30 5-6-9-8-19-8-33 0-28-14-50-45-50z" fill="#4a2f23"/>',
+  delante:'<path d="M42 72c-3-30 13-47 38-47s41 17 38 47c-12-4-23-15-27-27-10 15-27 24-49 27z" fill="#4a2f23"/><path d="M66 31q14 7 28 0" fill="none" stroke="#f7c76b" stroke-width="4" stroke-linecap="round"/>'}
+};
 const instructores=[
  {id:"instructor",nombre:"Instructor Roymer",tono:"#c49a78",desc:"Instructor del proyecto."},
- {id:"instructor",nombre:"Instructor Miguel",tono:"#a77d68",desc:"Instructor del proyecto."}
+ {id:"instructor",nombre:"Instructor Miguel Olivares",tono:"#a77d68",desc:"Instructor del proyecto."}
 ];
-const tarjetaEquipo=e=>`<article class="eqb ${e.id}" role="listitem" tabindex="0" aria-label="${htmlSeguro(e.nombre)}. ${htmlSeguro(e.desc)}. Retrato ilustrado provisional.">
- <figure class="team-portrait" style="--portrait-tone:${e.tono}">
+// fotografías recibidas (copias web de scripts/optimizar_imagenes.py); quien aún no la envía conserva su retrato ilustrado
+const FOTOS_EQUIPO=new Set(["carlos-suarez","cesar-pedroza","daniel-ramirez","david-leal","eduardo-pasion","jorge-barragan","juan-cabarcas","luis-buzon","luis-fontalvo","miguel-olivares","neider-penaranda","sebastian-bornacelli"]);
+const archivoFoto=nombre=>sinTildes(nombre).toLowerCase().replace(/^instructor /,"").split(/\s+/).join("-");
+// contacto de cada integrante: {tel:"300 000 0000",correo:"nombre@correo.com"}; quien no aparece muestra «Pendiente»
+const CONTACTOS_EQUIPO={
+ "David Guzman":{tel:"350 881 2279",correo:"davord@outlook.es"},
+ "David Leal":{tel:"300 243 9364",correo:"davidunisimon94@gmail.com"},
+ "Silvana Fernandez":{tel:"315 060 9676",correo:"silvana.patricia51006@gmail.com"},
+ "Jariuna Causado":{tel:"301 143 3498",correo:"sjariuna@gmail.com"},
+ "Kevin Rodriguez":{tel:"304 245 2487",correo:"karc2787@gmail.com"},
+ "Juan Cabarcas":{tel:"300 991 9699",correo:"juancabarcasarmiento02@gmail.com"},
+ "Daniel Ramirez":{tel:"300 321 8315",correo:"danielandresramirezramos04@gmail.com"},
+ "Jaider Romero":{tel:"324 119 3690",correo:"jaider.romeroc238@gmail.com"},
+ "Francisco Ayala":{tel:"324 834 1362",correo:"ayalaagamezf@gmail.com"},
+ "Reinaldo Suarez":{tel:"300 601 5444",correo:"reynaldosuarez031@gmail.com"},
+ "Luis Buzon":{tel:"301 791 4716",correo:"luisbuzonavendano@gmail.com"},
+ "Luis Fontalvo":{tel:"300 975 8319",correo:"luisfontalvo2703@gmail.com"},
+ "Sebastian Bornacelli":{tel:"318 381 7775",correo:"bornacellisebastian120@outlook.com"},
+ "Juan Sandoval":{tel:"301 209 2322",correo:"davidcaballero3322@gmail.com"},
+ "Cesar Pedroza":{tel:"300 235 4737",correo:"cesarpedroza778@gmail.com"},
+ "Eduardo Pasion":{tel:"304 680 4687",correo:"eduardopasion20@gmail.com"},
+ "Jorge Barragan":{tel:"301 824 9357",correo:"jorgesantiagobg28@gmail.com"}
+};
+const enlaceContacto=(tipo,valor)=>{
+ if(!valor)return'<span class="eqb-pendiente">Pendiente</span>';
+ const href=tipo==="tel"?`tel:${String(valor).replace(/[^\d+]/g,"")}`:`mailto:${valor}`;
+ return`<a href="${htmlSeguro(href)}" tabindex="-1">${htmlSeguro(valor).replace("@","<wbr>@")}</a>`;
+};
+const retratoIlustrado=e=>{
+ const retrato=RETRATOS[e.peinado||"corto"];
+ return`<figure class="team-portrait" style="--portrait-tone:${e.tono}">
   <svg viewBox="0 0 160 160" role="img" aria-label="Avatar ilustrado de ${htmlSeguro(e.nombre)}">
    <rect width="160" height="160" rx="28" fill="#e9dccb"/>
-   <path d="M25 160c3-31 23-48 55-48s52 17 55 48" fill="#203d56"/>
+   ${retrato.detras}
+   <path d="M25 160c3-31 23-48 55-48s52 17 55 48" fill="${retrato.ropa}"/>
    <path d="M63 105h34v27c-8 9-26 9-34 0z" fill="${e.tono}"/>
    <ellipse cx="80" cy="73" rx="38" ry="45" fill="${e.tono}"/>
-   <path d="M42 70c-4-36 14-54 41-53 28 1 40 22 34 52-9-5-16-16-19-27-12 13-31 19-56 18z" fill="#302b2a"/>
+   ${retrato.delante}${retrato.detalles}
    <ellipse cx="66" cy="77" rx="3.5" ry="4" fill="#203d56"/>
    <ellipse cx="94" cy="77" rx="3.5" ry="4" fill="#203d56"/>
    <path class="team-mouth-neutral" d="M68 97h24"/>
    <path class="team-mouth-smile" d="M67 93q13 17 26 0"/>
   </svg>
-  <figcaption class="team-portrait-hint">Pasa el cursor o enfoca para animar</figcaption>
- </figure>
- ${e.numero?`<span class="team-index" aria-label="Número ${Number(e.numero)}">${e.numero}</span>`:'<span class="team-index" aria-hidden="true">I</span>'}
- <h3>${htmlSeguro(e.nombre)}</h3><p class="d">${htmlSeguro(e.desc)}</p>
+ </figure>`;
+};
+// la tarjeta se voltea al hacer clic (o Enter/Espacio) y muestra el teléfono y el correo
+const tarjetaEquipo=e=>{
+ const archivo=archivoFoto(e.nombre),foto=FOTOS_EQUIPO.has(archivo);
+ const contacto=CONTACTOS_EQUIPO[e.nombre]||{};
+ const nombre=htmlSeguro(e.nombre);
+ const indice=e.numero?`<span class="team-index" aria-label="Número ${Number(e.numero)}">${e.numero}</span>`:'<span class="team-index" aria-hidden="true">I</span>';
+ const imagen=foto?`<figure class="team-portrait team-foto"><img src="assets/images/web/equipo/${archivo}.webp" alt="Fotografía de ${htmlSeguro(e.nombre.replace(/^Instructor /,""))}" width="360" height="360" loading="lazy" decoding="async"></figure>`:retratoIlustrado(e);
+ return`<article class="eqb ${e.id}${foto?" con-foto":""}" role="listitem" tabindex="0" aria-label="${nombre}. ${htmlSeguro(e.desc)}.${foto?"":" Retrato ilustrado provisional."} Pulsa para ver su contacto.">
+ <div class="eqb-frente">${imagen}${indice}<h3>${nombre}</h3><p class="d">${htmlSeguro(e.desc)}</p></div>
+ <div class="eqb-dorso" aria-hidden="true">
+  <h3>${nombre}</h3><p class="d">${htmlSeguro(e.desc)}</p>
+  <dl class="eqb-contacto">
+   <div><dt>Teléfono</dt><dd>${enlaceContacto("tel",contacto.tel)}</dd></div>
+   <div><dt>Correo</dt><dd>${enlaceContacto("correo",contacto.correo)}</dd></div>
+  </dl>
+  <span class="eqb-volver" aria-hidden="true">↺ Volver</span>
+ </div>
 </article>`;
+};
 const grupoEquipo=(id,titulo,items,clase="")=>`<section class="team-group" aria-labelledby="${id}">
  <h3 id="${id}">${titulo}</h3>
  <div class="team-cards ${clase}" role="list">${items.map(tarjetaEquipo).join("")}</div>
@@ -1532,8 +2197,8 @@ const grupoEquipo=(id,titulo,items,clase="")=>`<section class="team-group" aria-
 document.getElementById("eq").innerHTML=[
  grupoEquipo("team-instructors-title","Instructores",instructores,"team-instructors"),
  grupoEquipo("team-leaders-title","Liderazgo",integrantes.slice(0,2),"team-leaders"),
- grupoEquipo("team-frontend-title","Frontend",integrantes.slice(2,7),"team-frontend"),
- grupoEquipo("team-backend-title","Backend",integrantes.slice(7),"team-backend")
+ grupoEquipo("team-frontend-title","Frontend",integrantes.slice(2,8),"team-frontend"),
+ grupoEquipo("team-backend-title","Backend",integrantes.slice(8),"team-backend")
 ].join("");
 const teamList=document.getElementById("eq");
 teamList.addEventListener("pointerover",event=>{
@@ -1543,6 +2208,20 @@ teamList.addEventListener("pointerover",event=>{
 teamList.addEventListener("pointerout",event=>{
  const card=event.target.closest(".eqb");
  if(card&&!card.contains(event.relatedTarget))card.classList.remove("is-active");
+});
+const voltearTarjeta=card=>{
+ const volteada=card.classList.toggle("volteada");
+ card.querySelector(".eqb-frente").setAttribute("aria-hidden",String(volteada));
+ const dorso=card.querySelector(".eqb-dorso");dorso.setAttribute("aria-hidden",String(!volteada));
+ dorso.querySelectorAll("a").forEach(a=>a.tabIndex=volteada?0:-1);
+};
+teamList.addEventListener("click",event=>{
+ const card=event.target.closest(".eqb");
+ if(card&&!event.target.closest("a"))voltearTarjeta(card);
+});
+teamList.addEventListener("keydown",event=>{
+ if(!event.target.matches(".eqb")||!["Enter"," "].includes(event.key))return;
+ event.preventDefault();voltearTarjeta(event.target);
 });
 teamList.addEventListener("focusin",event=>{
  const card=event.target.closest(".eqb");
@@ -1675,6 +2354,7 @@ function auto(){
 auto();
 historiaDelictiva();
 renderGuia();
+renderJovenes();
 const footerTemplate=document.getElementById("siteFooterTemplate");
 document.querySelectorAll(".pg").forEach(section=>section.append(footerTemplate.content.cloneNode(true)));
 const pages=[...document.querySelectorAll(".pg")],links=[...document.querySelectorAll("nav .links a")];
@@ -1912,6 +2592,17 @@ const INTRO={desde:CATALOGO.years[0]||2020,total:CATALOGO.totalCases};
 
   const boton = document.getElementById("chatToggle");
   const panel = document.getElementById("chatPanel");
+  // en el celular el botón se achica al bajar para no tapar gráficos y vuelve al subir o al llegar al final
+  if (boton) {
+    const celular = matchMedia("(max-width:560px)");
+    let ultimaPosicion = scrollY;
+    addEventListener("scroll", () => {
+      const posicion = scrollY, alFinal = posicion + innerHeight >= document.documentElement.scrollHeight - 4;
+      if (Math.abs(posicion - ultimaPosicion) < 6) return;
+      boton.classList.toggle("is-mini", celular.matches && posicion > ultimaPosicion && posicion > 120 && !alFinal && !boton.classList.contains("is-open"));
+      ultimaPosicion = posicion;
+    }, { passive: true });
+  }
   const log = document.getElementById("chatLog");
   const form = document.getElementById("chatForm");
   const input = document.getElementById("chatInput");

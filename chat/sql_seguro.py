@@ -236,7 +236,9 @@ class EjecutorDuckDB:
         """
         if self.en_memoria and self._cargada:
             return re.sub(r"read_csv_auto\s*\([^)]*\)", "hechos", sql)
-        for patron in ("DataBase/hecho.csv", "./DataBase/hecho.csv"):
+        # el catalogo firmado todavia nombra la base como hecho.csv: se aceptan los dos nombres
+        for patron in ("DataBase/Delitos_final.csv", "./DataBase/Delitos_final.csv",
+                       "DataBase/hecho.csv", "./DataBase/hecho.csv"):
             if patron in sql:
                 return sql.replace(patron, str(self.csv_path))
         return sql

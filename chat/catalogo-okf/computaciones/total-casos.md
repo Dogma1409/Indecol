@@ -7,7 +7,7 @@ runtime: duckdb
 parameters: []
 executor: { resource: /fuente/hecho.md, receipt: "['sql', 'total']" }
 attester: { resource: /fuente/hecho.md }
-generated: { by: scripts/generar_catalogo_okf.py, at: "2026-12-04T21:19:04Z" }
+generated: { by: scripts/generar_catalogo_okf.py, at: "2026-12-04T21:35:36Z" }
 status: stable
 x-indecol-metrica: casos
 x-indecol-unidad: casos

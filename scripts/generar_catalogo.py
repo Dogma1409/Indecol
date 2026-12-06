@@ -19,7 +19,8 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "DataBase" / "Delitos_final.csv"
+# base del SIEDCO ya corregida (lugares y filas repetidas); ver docs y corregir_datos.py
+SOURCE = ROOT / "DataBase" / "Hecho_Final.csv"
 OUTPUT = ROOT / "assets" / "data" / "catalogo.js"
 DEPARTMENT_SOURCE = ROOT / "assets" / "data" / "departamentos.geojson"
 DEPARTMENT_OUTPUT = ROOT / "assets" / "data" / "departamentos.js"
@@ -446,7 +447,7 @@ def build_catalog() -> dict[str, Any]:
     if not categories:
         raise ValueError(f"No se encontraron registros en {SOURCE}")
     return {
-        "generatedFrom": "DataBase/Delitos_final.csv",
+        "generatedFrom": "DataBase/Hecho_Final.csv",
         "sourceMetadata": {
             "filename": SOURCE.name,
             "sizeBytes": SOURCE.stat().st_size,
@@ -544,9 +545,14 @@ def build_department_map() -> dict[str, Any]:
             for ring in polygon
         )
         key = re.sub(r"[.,]", "", normalize(name))
-        departments.append({"key": key, "name": name, "path": path})
+        departments.append({"key": key, "name": name, "code": code, "path": path})
 
-    return {"viewBox": f"0 0 {width} {height}", "departments": departments}
+    # lets the page place a GPS position (longitude, latitude) on the map
+    projection = {
+        "minLon": min_lon, "maxLat": max_lat, "lonScale": longitude_scale,
+        "scale": scale, "offsetX": offset_x, "offsetY": offset_y,
+    }
+    return {"viewBox": f"0 0 {width} {height}", "projection": projection, "departments": departments}
 
 
 def write_catalog(catalog: dict[str, Any], output: Path, variable: str) -> None:

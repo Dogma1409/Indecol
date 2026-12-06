@@ -158,7 +158,12 @@ def iniciar() -> None:
 # Utilidades
 # ------------------------------------------------------------------ #
 def _fmt_numero(valor: Any) -> str:
-    """Formatea un valor numerico. Si no lo es, lo devuelve como texto."""
+    """Formatea un valor numerico. Si no lo es, lo devuelve como texto.
+
+    El sitio muestra enteros, pero el chat reporta cantidades exactas de la
+    base: se conservan los decimales y una cantidad pequena no se redondea a
+    0 (que seria mentir). El "<1" del sitio es para porcentajes.
+    """
     if valor is None:
         return "-"
     if isinstance(valor, str):

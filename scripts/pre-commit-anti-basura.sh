@@ -11,12 +11,17 @@
 # ficha de delitos, el tercero en js/silabas.js para partir sílabas. Si no
 # estan aqui, el hook bloquea cualquier commit que toque esos archivos.
 #
+# `⚠` (aviso), `›` (sangria), `©` (copyright), `↺` (volver), `▲`/`▼`
+# (flechas de variacion) y el BOM (`﻿`) llegan con el sitio nuevo de
+# upstream: css/styles.css, index.html, js/dashboard.js y los scripts de
+# datos. Tambien se permiten, por el mismo motivo.
+#
 # Este hook vive en .git/hooks/ y NO se versiona. Para compartirlo, dejalo
 # en scripts/ y documenta el comando de instalacion en el README.
 #
 #   sh .git/hooks/pre-commit
 
-PROHIBIDO='[^\x00-\x7FáéíóúÁÉÍÓÚñÑüÜ¿¡°×º–—·“”‘’…«»←→↗↑↓⇧⇩⇦⇒⇐⇔↔•●○▪▫✓✔✕✖≈≤≥≠±∞☰⋮⋯※¶§†‡−–—🚔💰🛡️💻🏛️🔗🏠🌳🚦📊🔴🟢🟡🔵⚫⚪\x{00ad}]'
+PROHIBIDO='[^\x00-\x7FáéíóúÁÉÍÓÚñÑüÜ¿¡°×º–—·“”‘’…«»←→↗↑↓⇧⇩⇦⇒⇐⇔↔•●○▪▫✓✔✕✖≈≤≥≠±∞☰⋮⋯※¶§†‡−–—🚔💰🛡️💻🏛️🔗🏠🌳🚦📊🔴🟢🟡🔵⚫⚪⚠›©↺▲▼﻿\x{00ad}]'
 
 # Sin archivos que revisar no hay nada que bloquear. Sin esta guarda,
 # `xargs -r` no ejecuta grep pero igual devuelve 0, y el `if` lo leeria

@@ -1,0 +1,135 @@
+/* ===== Mejoras visuales de las páginas, en el mismo lenguaje del dashboard ===== */
+
+/* --- encabezado nocturno de cada página --- */
+.pg .pg-cab{position:relative;isolation:isolate;overflow:hidden;margin-bottom:22px;padding:clamp(26px,4vw,46px);border-radius:30px;color:#F6E9D6;background:radial-gradient(120% 150% at 100% 0,#2b5b82,transparent 55%),linear-gradient(135deg,#17344F,#0B1B2B 70%);box-shadow:0 24px 50px #0f223440,inset 0 0 0 1px #E6BF8B33}
+.pg.active .pg-cab{animation:pg-cab-entra .8s cubic-bezier(.16,1,.3,1) backwards}
+@keyframes pg-cab-entra{from{opacity:0;translate:0 28px;scale:.98}}
+.pg-cab-icono{position:absolute;z-index:-1;top:50%;right:clamp(-30px,3vw,48px);width:clamp(150px,22vw,240px);height:clamp(150px,22vw,240px);translate:0 -50%;fill:none;stroke:#E6BF8B;stroke-width:.7;stroke-linecap:round;stroke-linejoin:round;opacity:.28;filter:drop-shadow(0 0 8px #E6BF8B80)}
+.pg.active .pg-cab-icono path{stroke-dasharray:160;animation:pg-trazo 2.4s ease-out .3s backwards}
+@keyframes pg-trazo{from{stroke-dashoffset:160}}
+html .pg .pg-cab .data-eyebrow{margin-bottom:6px;color:#F6D296;font:italic 400 23px/1.2 "Instrument Serif",Georgia,serif;letter-spacing:.01em;text-transform:none}
+html .pg .pg-cab h2{margin:0;color:#FFF6E8;font-size:clamp(34px,5.4vw,62px);font-weight:900;line-height:1.05;letter-spacing:-.025em;text-wrap:balance}
+.pg .pg-cab h2::after{content:"";display:block;width:64px;height:5px;margin-top:16px;border-radius:5px;background:linear-gradient(90deg,#F7C76B,#B97509)}
+html .pg .pg-cab.pg-cab p{max-width:720px;margin:16px 0 0;color:#F0E2CFe6;font-size:15.5px;line-height:1.7;text-align:justify;hyphens:manual}
+.pg .pg-cab p strong{color:#F6D296}
+html .pg .pg-cab.larga{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:30px;align-content:start}
+.pg-cab.larga>:is(.data-eyebrow,h2){grid-column:1/-1}
+html .pg .pg-cab.pg-cab.larga p{max-width:none;padding-top:14px;border-top:1px solid #E6BF8B3d;font-size:14px}
+.pg-cab.larga .pg-cab-icono{top:24px;width:clamp(110px,13vw,150px);height:clamp(110px,13vw,150px);translate:none}
+html .pg .analysis-page>.pg-cab+.data-note{margin-top:-6px}
+
+/* --- paneles --- */
+html .pg .data-panel{background:#FFFAF3;border-color:#203d5621;border-radius:24px;box-shadow:0 10px 28px #203d5612;transition:box-shadow .3s,border-color .3s}
+html .pg .data-panel:hover{border-color:#c88e3a73;box-shadow:0 18px 40px #203d5624}
+.pg .data-panel h3{letter-spacing:-.01em}
+.pg .data-panel>h3::after,.pg .data-panel .map-heading h3::after{content:"";display:block;width:34px;height:4px;margin:8px 0 2px;border-radius:4px;background:linear-gradient(90deg,#F7C76B,#B97509)}
+
+/* --- listas desplegables y buscador --- */
+.pg :is(.analysis-controls,.department-access,.department-compare-controls,.zone-controls,.zone-annual-download,.muni-controles) select{border-radius:30px;border-width:1.5px;cursor:pointer;transition:border-color .2s,box-shadow .2s}
+.pg :is(select,input[type="search"],input[type="text"]):hover{border-color:var(--oro-d);box-shadow:0 0 0 4px #E6BF8B40}
+
+/* --- tarjetas de cifras --- */
+html .pg :is(.analysis-findings>.finding-card,.zone-summary>div,.hd-cifras li,.hallazgos article){position:relative;overflow:hidden;border:0;border-radius:22px;color:#FFF6E8;background:radial-gradient(130% 120% at 100% 0,#2b5b82,transparent 60%),linear-gradient(145deg,#17344F,#0B1B2B);box-shadow:0 14px 30px #0f22342e,inset 0 0 0 1px #E6BF8B38;transition:transform .3s cubic-bezier(.2,.9,.3,1.3),box-shadow .3s}
+html .pg :is(.analysis-findings>.finding-card,.zone-summary>div,.hd-cifras li,.hallazgos article):hover{transform:translateY(-6px);box-shadow:0 22px 38px #0f223447,inset 0 0 0 1px #E6BF8Baa}
+/* línea de luz que se enciende al señalar la tarjeta */
+.pg :is(.analysis-findings>.finding-card,.zone-summary>div,.hd-cifras li,.hallazgos article)::after{content:"";position:absolute;right:18px;bottom:0;left:18px;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#F7C76B,transparent);scale:.35 1;transition:scale .45s}
+.pg :is(.analysis-findings>.finding-card,.zone-summary>div,.hd-cifras li,.hallazgos article):hover::after{scale:1 1}
+html .pg :is(.finding-card span,.zone-summary span,.hd-cifras span,.hallazgos span){color:#F6D296}
+html .pg :is(.finding-card strong,.zone-summary strong,.hd-cifras b,.hallazgos strong){color:#FFF6E8}
+html .pg.pg :is(.finding-card small,.zone-summary small,.hd-cifras small,.hallazgos p){color:#F0E2CFd9;text-align:justify;hyphens:manual}
+html .pg :is(.finding-card small,.zone-summary small){text-transform:none;font-size:11.5px}
+
+/* --- barras: degradado del mismo tono; se conserva lo que significa cada color --- */
+.pg .data-bar>i,.pg .data-row>i>b{background:linear-gradient(90deg,#1b3750,#3f76a6)}
+.pg .data-bar>i{background:linear-gradient(#3f76a6,#1b3750)}
+.pg .data-bar.is-max>i{background:linear-gradient(#F9DA73,#E0A92B);box-shadow:0 0 18px #f2c94c80}
+.pg .data-row.is-max>i>b{background:linear-gradient(90deg,#E0A92B,#F9DA73)}
+.pg .data-bar.is-alto>i{background:linear-gradient(#C2923F,#845D25)}
+.pg .data-row.is-alto>i>b{background:linear-gradient(90deg,#845D25,#C2923F)}
+.pg .data-row>i{height:11px}
+.pg .data-row{margin:0 -8px;padding:3px 8px;border-radius:12px;transition:background .2s}
+.pg .data-row:hover{background:#E6BF8B38}
+.pg .data-bar{border-radius:12px;transition:background .25s}
+.pg .data-bar:hover{background:linear-gradient(#E6BF8B00,#E6BF8B45)}
+.pg .data-bar:hover>i{filter:brightness(1.15) saturate(1.15)}
+
+/* --- listado de delitos junto al mapa --- */
+.pg .map-top-list>li{border-radius:12px;transition:background .2s}
+.pg .map-top-list>li:hover{background:#E6BF8B38}
+.pg .map-rank{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#203d5612;color:var(--azul);font-size:11px}
+.pg .map-top-list>li:first-child .map-rank{background:linear-gradient(135deg,#F7C76B,#C98613);color:#2b1a00;box-shadow:0 4px 12px #c9861366}
+.pg .map-crime-name i{height:8px}
+
+/* --- recuadro del mapa: cifras de años cerrados --- */
+.pg .map-selection{min-width:min(320px,100%);gap:0;padding:16px 18px;border-radius:22px;background:radial-gradient(130% 120% at 100% 0,#2b5b82,transparent 60%),linear-gradient(145deg,#17344F,#0B1B2B);box-shadow:0 18px 36px #0f223447,inset 0 0 0 1px #E6BF8B4d}
+.pg .map-selection>strong{font-size:19px;line-height:1.25}
+.map-selection :is(small,b,dt,dd){display:block;margin:0;text-align:left;hyphens:manual}
+.map-selection .ms-periodo{color:#F6D296;font:italic 400 18px/1.3 "Instrument Serif",Georgia,serif}
+.map-selection .ms-total{margin-top:4px}
+.map-selection .ms-total b{color:#FFF6E8;font-size:clamp(32px,3.4vw,40px);font-weight:800;line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.map-selection .ms-total small{color:#F0E2CFcc;font-size:12px}
+.map-selection .ms-datos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:9px 0 0}
+.map-selection .ms-datos>div{padding:9px 11px;border-radius:14px;background:#ffffff12;box-shadow:inset 0 0 0 1px #ffffff1c}
+.map-selection dt{color:#F0E2CFbf;font-size:10.5px;line-height:1.35}
+.map-selection dd{color:#FFF6E8;font-size:18px;font-weight:800;line-height:1.3;font-variant-numeric:tabular-nums}
+.map-selection .ms-nota{margin-top:8px;color:#F0E2CFb8;font-size:11px;line-height:1.5}
+
+/* --- tabla comparativa --- */
+.pg .department-compare-table-wrap thead th,.pg .tabla-datos thead th{background:#0F2234;color:#F0E2CF}
+.pg .department-compare-table-wrap thead th:first-child,.pg .tabla-datos thead th:first-child{border-radius:12px 0 0 12px}
+.pg .department-compare-table-wrap thead th:last-child,.pg .tabla-datos thead th:last-child{border-radius:0 12px 12px 0}
+.pg :is(.department-compare-table-wrap,.tabla-datos) tbody tr{transition:background .2s}
+.pg :is(.department-compare-table-wrap,.tabla-datos) tbody tr:hover{background:#E6BF8B38}
+
+/* --- guía: canales de denuncia y glosario --- */
+.pg .canales li>div{background:#fff;transition:transform .3s cubic-bezier(.2,.9,.3,1.3),background .3s,box-shadow .3s,border-color .3s}
+.pg .canales li>div:is(:hover,:focus-within){transform:translateY(-6px);border-color:#E6BF8B;background:linear-gradient(145deg,#17344F,#0B1B2B);box-shadow:0 20px 34px #0f223447}
+.pg .canales li>div:is(:hover,:focus-within) :is(b,strong){color:#FFF6E8}
+.pg .canales li>div:is(:hover,:focus-within)>span{color:#F0E2CFd9}
+.pg .canales li>div:is(:hover,:focus-within) .canal-llamar{background:#E6BF8B;color:#0F2234}
+.pg .canales li>div:is(:hover,:focus-within) .canal-sitio{border-color:#F0E2CF88;color:#FFF6E8}
+.pg .canales i{transition:rotate .35s,scale .35s}
+.pg .canales li>div:hover i{rotate:-8deg;scale:1.12}
+/* la línea de emergencias se distingue y late */
+.pg .canales [data-canal="123"]{border-color:#B2402F66}
+.pg .canales [data-canal="123"] i{background:#B2402F;color:#fff;animation:pg-alerta 1.8s ease-out infinite}
+@keyframes pg-alerta{0%{box-shadow:0 0 0 0 #b2402f99}70%,100%{box-shadow:0 0 0 12px #b2402f00}}
+.pg .gd-glosario>div{background:#fff;transition:transform .25s,box-shadow .25s,border-color .25s}
+.pg .gd-glosario>div:hover{transform:translateY(-3px);border-color:var(--oro-d);box-shadow:0 12px 24px #203d561f}
+
+/* --- grupo de trabajo --- */
+.pg .team-group>h3{display:flex;align-items:center;justify-content:center;gap:14px}
+.pg .team-group>h3::before,.pg .team-group>h3::after{content:"";width:46px;height:4px;border-radius:4px;background:linear-gradient(90deg,#F7C76B,#B97509)}
+.pg .eqb{background:#FFFAF3}
+.pg .team-portrait{transition:box-shadow .3s}
+.pg .eqb:is(:hover,:focus-visible,.is-active) .team-portrait{box-shadow:0 0 0 3px #F7C76B}
+.pg .eqb:hover,.pg .eqb:focus-visible,.pg .eqb.is-active{border-color:#c88e3a;box-shadow:0 20px 36px #203d5633}
+
+/* --- inicio --- */
+.pg .sum div{transition:transform .3s cubic-bezier(.2,.9,.3,1.3),box-shadow .3s}
+.pg .sum div:hover{transform:translateY(-6px);box-shadow:0 20px 36px #203d5638}
+.pg :is(.today-copy,.today-stat,.accesos a){background:radial-gradient(130% 120% at 100% 0,#2b5b82,transparent 60%),linear-gradient(145deg,#17344F,#0B1B2B)}
+.pg .accesos a{box-shadow:inset 0 0 0 1px #E6BF8B33}
+.pg .accesos a:hover{box-shadow:0 20px 36px #203d5650,inset 0 0 0 1px #E6BF8Baa}
+.pg .accesos .icono{transition:rotate .35s,scale .35s}
+.pg .accesos a:hover .icono{rotate:-8deg;scale:1.18}
+
+/* --- ficha de categoría y de delito --- */
+.pg .data-hero{background:radial-gradient(120% 150% at 100% 0,#2b5b82,transparent 55%),linear-gradient(135deg,#17344F,#0B1B2B 70%);box-shadow:0 24px 50px #0f223440,inset 0 0 0 1px #E6BF8B33}
+.pg .data-stats>div{transition:transform .3s,border-color .3s}
+.pg .data-stats>div:hover{transform:translateY(-4px);border-color:#E6BF8Baa}
+.pg .data-hero-visual{box-shadow:0 18px 36px #0006}
+
+@media(max-width:900px){
+ html .pg .pg-cab.larga{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:560px){
+ .pg .pg-cab{padding:24px 18px;border-radius:22px}
+ .pg-cab-icono{top:18px;right:-26px;translate:none;opacity:.2}
+ html .pg .pg-cab.pg-cab p{font-size:14px}
+ .pg-cab.larga .pg-cab-icono{top:12px;width:110px;height:110px}
+ .pg .map-selection{min-width:0;padding:16px}
+ .pg .data-row{margin:0;padding:3px 0}
+}
+@media print{.pg .pg-cab{color:#000;background:none;box-shadow:none}html .pg .pg-cab :is(h2,p,.data-eyebrow){color:#000}}
+

@@ -8,7 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800;900&family=Instrument+Serif:ital@0;1&display=swap">
-<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/styles.css?v=20261204p">
+<link rel="stylesheet" href="css/paginas.css?v=20261204p">
+<link rel="stylesheet" href="css/dashboard.css?v=20261204p">
 </head>
 <body>
 <div class="ix" id="ix" role="dialog" aria-modal="true" aria-label="Introducción a Indecol" hidden>
@@ -64,7 +66,7 @@ try {
 </script>
 <nav>
   <a class="logo" href="#inicio" aria-label="Indecol, inicio"><img src="assets/images/logo-nav.png" alt="Indecol"></a>
-  <div class="links" id="mainLinks"><a class="act" href="#inicio">Inicio</a><a href="#analisis">Análisis</a><a href="#tu-zona">Tu zona</a><a href="#delitos" id="mbtn">Delitos</a><a href="#historia-delictiva">Historia delictiva</a><a href="#dashboard">Dashboard</a><a href="#informe-r">Informe R</a><a href="#guia">Guía</a><a class="mobile-team" href="#grupo-de-trabajo">Grupo de trabajo</a></div>
+  <div class="links" id="mainLinks"><a class="act" href="#inicio">Inicio</a><a href="#analisis">Análisis</a><a href="#tu-zona">Tu zona</a><a href="#jovenes">Jóvenes</a><a href="#delitos" id="mbtn">Delitos</a><a href="#historia-delictiva">Historia delictiva</a><a href="#dashboard">Dashboard</a><a href="#informe-r">Informe R</a><a href="#guia">Guía</a><a class="mobile-team" href="#grupo-de-trabajo">Grupo de trabajo</a></div>
   <a class="cta" href="#grupo-de-trabajo">Grupo de trabajo</a>
   <button type="button" class="nav-toggle" id="navToggle" aria-label="Abrir menú de navegación" aria-controls="mainLinks" aria-expanded="false"><span></span><span></span><span></span></button>
 </nav>
@@ -156,17 +158,23 @@ try {
 </div>
 <section class="pg" id="grupo-de-trabajo">
   <div class="blk analysis-page">
+    <div class="pg-cab">
+    <svg class="pg-cab-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20a6.5 6.5 0 0113 0M16.5 10.5a3 3 0 100-6M18 20h3.5a5.5 5.5 0 00-4.5-5.4"/></svg>
     <span class="data-eyebrow">Personas detrás de Indecol</span>
     <h2>Grupo de trabajo</h2>
-    <p>El equipo reúne dos instructores, dos líderes, cinco integrantes de Frontend y quince de Backend. Como aún faltan los nombres de los integrantes y las fotografías, se muestran identificadores y retratos ilustrados provisionales. La estructura describe funciones, no una valoración del trabajo.</p>
+    <p>El equipo reúne dos instructores, dos líderes, seis integrantes de Frontend y catorce de Backend. Quienes aún no han enviado su fotografía aparecen con un retrato ilustrado provisional. La estructura describe funciones, no una valoración del trabajo.</p>
+    </div>
     <div class="eq" id="eq" aria-label="Equipo de Indecol"></div>
   </div>
 </section>
 <section class="pg" id="analisis">
   <div class="blk analysis-page">
+    <div class="pg-cab">
+    <svg class="pg-cab-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg>
     <span class="data-eyebrow" id="analysisEyebrow">Lectura territorial · SIEDCO 2020–2026</span>
     <h2 id="analysisScopeTitle">Análisis de Colombia</h2>
     <p id="analysisIntro">Compara categorías, delitos y años en el panorama nacional según los casos reportados. Selecciona un departamento para enfocar los resultados.</p>
+    </div>
     <details class="analysis-howto">
       <summary>Cómo leer y usar esta sección</summary>
       <ol class="analysis-steps">
@@ -226,7 +234,7 @@ try {
     </section>
     <section class="data-panel data-animate">
       <h3>¿Cómo se distribuyen los casos?</h3>
-      <p id="analysisCategoriesDescription">Cada segmento representa una categoría en proporción a los casos filtrados; la leyenda muestra su valor y porcentaje. El amarillo señala las tres categorías con más casos.</p>
+      <p id="analysisCategoriesDescription">Cada segmento representa una categoría en proporción a los casos filtrados; la leyenda muestra su valor y porcentaje. El amarillo señala la categoría con más casos.</p>
       <div id="analysisCategories"></div>
       <div class="chart-reading" id="analysisCategoriesReading"></div>
     </section>
@@ -255,12 +263,26 @@ try {
 </section>
 <section class="pg" id="tu-zona">
   <div class="blk analysis-page zone-page">
+    <div class="pg-cab larga">
+    <svg class="pg-cab-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0114 0c0 5.8-7 12-7 12zM12 11.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"/></svg>
     <span class="data-eyebrow">Exploración territorial</span>
     <h2>Tu zona</h2>
+    <p>Aquí puedes conocer lo que se ha reportado en el lugar donde vives, estudias o trabajas: cuántos casos hubo entre 2020 y 2026, qué categorías y delitos pesan más, cómo cambiaron de un año a otro y cuál es la tasa según el número de habitantes. Más abajo puedes comparar dos o tres municipios, y también descargar los datos para revisarlos por tu cuenta.</p>
+    <p>Ten presente que un lugar con más habitantes suele sumar más casos. Por eso, para comparar territorios de distinto tamaño, mira también la tasa por cada 100.000 habitantes. Las cifras son casos reportados, no todos los hechos ocurridos, y 2026 solo tiene datos hasta noviembre, mes que está incompleto.</p>
     <p>Filtra los casos por periodo, región, departamento y municipio. Las opciones de departamento y municipio se ajustan a cada selección, y los indicadores y gráficos se actualizan automáticamente.</p>
     <p>El resumen y los gráficos describen el territorio y el periodo elegidos. Revisa la etiqueta de selección para confirmar el alcance antes de comparar resultados.</p>
+    </div>
     <p class="data-note">Los datos siguen la clasificación de SIEDCO y se calculan sumando la columna casos. Las tasas dividen esos casos entre la población proyectada por el DANE.</p>
     <section class="data-panel zone-panel">
+      <div class="zone-ayuda">
+        <h3>Cómo usar los filtros</h3>
+        <ol class="analysis-steps">
+          <li><b>Elige el periodo.</b> En «Año desde» y «Año hasta» marca el primer y el último año que quieres consultar. Para ver un solo año, escoge el mismo en las dos listas.</li>
+          <li><b>Escoge el lugar, de lo grande a lo pequeño.</b> Región, departamento y municipio: cada elección reduce las opciones de la lista siguiente. También puedes ir directo al municipio, que aparece junto a su departamento. Si cambias la región o el departamento, las listas que dependen de él vuelven a «Todos».</li>
+          <li><b>Mira los resultados.</b> Aparecen debajo y se actualizan solos, sin presionar ningún botón. La franja que empieza con «Mostrando» confirma qué estás viendo.</li>
+          <li><b>Vuelve a empezar.</b> «Restablecer filtros» regresa a todo el país y a todos los años. Si ya bajaste en la página, «Cambiar filtros» te trae de nuevo aquí.</li>
+        </ol>
+      </div>
       <div class="zone-controls">
         <label for="zoneYearFrom">Año desde
           <select id="zoneYearFrom"></select>
@@ -274,19 +296,42 @@ try {
         <label for="zoneDepartment">Departamento
           <select id="zoneDepartment"></select>
         </label>
-        <label for="zoneMunicipality">Municipio
-          <select id="zoneMunicipality"></select>
+        <label for="zoneMunicipioTexto">Municipio
+          <span class="zone-combo">
+            <input type="text" id="zoneMunicipioTexto" placeholder="Todos los municipios" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="zoneMunicipioLista">
+            <button type="button" class="zone-combo-abrir" id="zoneMunicipioAbrir" tabindex="-1" aria-label="Ver la lista de municipios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+            <span class="zone-sugerencias" id="zoneMunicipioLista" role="listbox" aria-label="Municipios" hidden></span>
+          </span>
+          <select id="zoneMunicipality" hidden aria-hidden="true" tabindex="-1"></select>
         </label>
       </div>
       <div class="zone-actions">
         <button type="button" class="zone-reset" id="resetZoneFilters">Restablecer filtros</button>
+        <button type="button" class="zone-ubicacion" id="zoneUbicacion"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>Usar mi ubicación</button>
+        <span class="zone-ubicacion-estado" id="zoneUbicacionEstado" role="status" aria-live="polite"></span>
       </div>
+      <figure class="zone-mapa" aria-labelledby="zoneMapaTitulo">
+        <figcaption>
+          <strong id="zoneMapaTitulo">Tu lugar en el mapa</strong>
+          <span id="zoneMapaLugar" aria-live="polite">Colombia</span>
+          <dl class="zone-mapa-ficha" id="zoneMapaFicha" aria-live="polite"></dl>
+          <small class="zone-mapa-nota" id="zoneMapaNota" hidden>Este municipio no aparece en el mapa municipal del DANE de 2024; se muestra su departamento.</small>
+          <small>Toca un departamento y luego un municipio para elegirlos, escribe el municipio en su casilla o usa «Usar mi ubicación». Con + y − acercas o alejas el mapa, y al estar cerca puedes arrastrarlo. El mapa se acerca a la región, el departamento o el municipio que elijas, y vuelve a todo el país con «Restablecer filtros». Límites municipales: MGN 2024 del DANE.</small>
+        </figcaption>
+        <div class="zone-mapa-marco">
+          <div class="zone-mapa-lienzo" id="zoneMap"></div>
+          <div class="zone-mapa-zoom" role="group" aria-label="Acercar o alejar el mapa">
+            <button type="button" id="zoneZoomMas" aria-label="Acercar" title="Acercar">+</button>
+            <button type="button" id="zoneZoomMenos" aria-label="Alejar" title="Alejar">−</button>
+          </div>
+        </div>
+      </figure>
       <div class="zone-annual-download">
         <label for="zoneAnnualCsvYear">Descargar datos nacionales en CSV
           <select id="zoneAnnualCsvYear"></select>
         </label>
         <a class="zone-export" id="exportAnnualZoneCsv" download>Descargar CSV</a>
-        <span class="zone-annual-note">Incluye todo el país: región, departamento, código DANE, municipio, categoría, delito, año, zona, género, edad, casos y cantidad incautada en gramos. El archivo de un año trae además el mes; el completo no, para que quepa en una hoja de Excel. No depende de los filtros anteriores; 2026 contiene datos hasta octubre (mes incompleto).</span>
+        <span class="zone-annual-note">Incluye todo el país: región, departamento, código DANE, municipio, categoría, delito, año, zona, género, edad, casos y cantidad incautada en gramos. El archivo de un año trae además el mes; el completo no, para que quepa en una hoja de Excel. No depende de los filtros anteriores; 2026 contiene datos hasta noviembre (mes incompleto).</span>
         <span class="zone-annual-status" id="zoneAnnualCsvStatus" role="status" aria-live="polite"></span>
       </div>
       <div class="zone-barra">
@@ -311,25 +356,255 @@ try {
 </section>
 <section class="pg dash" id="dashboard">
   <div class="blk analysis-page">
-    <span class="data-eyebrow">Exploración interactiva · Power BI</span>
+    <span class="data-eyebrow">Exploración interactiva · SIEDCO</span>
     <h2>Dashboard</h2>
-    <p>Explora los indicadores y filtros del dashboard interactivo. Requiere conexión a Internet y es complementario a los datos locales de Indecol.</p>
+    <p>Elige cómo explorar los indicadores: el informe de Power BI, que requiere conexión a Internet, o el dashboard web, calculado con los datos de Indecol.</p>
+    <div class="dsw" id="dsw" role="group" aria-label="Elegir el tipo de dashboard">
+      <button type="button" data-vista="powerbi" aria-pressed="true" aria-controls="dashPowerBi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>Dashboard Power BI</button>
+      <button type="button" data-vista="web" aria-pressed="false" aria-controls="dashWeb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg>Dashboard Web<i class="dsw-nuevo" aria-hidden="true"></i></button>
+    </div>
+    <div class="dflip" id="dflip">
+     <div class="dflip-cara" id="dashPowerBi">
     <div class="dbt" id="dbt"></div>
     <div class="dbf" id="dbf">
       <div class="dbv" id="dbv">
         <div class="dbi"><i></i><i></i><i></i><i></i><i></i></div>
-        <h3>Aquí irá el dashboard</h3>
+        <h3>Cargando el dashboard de Power BI</h3>
         <p>El dashboard se carga desde Power BI. Si no aparece incrustado, ábrelo en otra pestaña.</p>
       </div>
+    </div>
+     </div>
+     <div class="dflip-cara dw" id="dashWeb" hidden>
+      <div class="dw-barra">
+        <div class="dw-paginas" id="dwPaginas" role="tablist" aria-label="Páginas del dashboard">
+          <button type="button" role="tab" id="dwPagInicio" data-pagina="inicio" aria-selected="true" aria-controls="dwInicio"><b aria-hidden="true">1</b>Inicio</button>
+          <button type="button" role="tab" id="dwPagTablero" data-pagina="tablero" aria-selected="false" aria-controls="dwTablero" tabindex="-1"><b aria-hidden="true">2</b>Tablero</button>
+          <button type="button" role="tab" id="dwPagTiempo" data-pagina="tiempo" aria-selected="false" aria-controls="dwTiempo" tabindex="-1"><b aria-hidden="true">3</b>Tiempo</button>
+          <button type="button" role="tab" id="dwPagModalidad" data-pagina="modalidad" aria-selected="false" aria-controls="dwModalidad" tabindex="-1"><b aria-hidden="true">4</b>Modalidad</button>
+          <button type="button" role="tab" id="dwPagMunicipios" data-pagina="municipios" aria-selected="false" aria-controls="dwMunicipios" tabindex="-1"><b aria-hidden="true">5</b>Municipios</button>
+          <button type="button" role="tab" id="dwPagComparativo" data-pagina="comparativo" aria-selected="false" aria-controls="dwComparativo" tabindex="-1"><b aria-hidden="true">6</b>Comparativo</button>
+          <button type="button" role="tab" id="dwPagEstupefacientes" data-pagina="estupefacientes" aria-selected="false" aria-controls="dwEstupefacientes" tabindex="-1"><b aria-hidden="true">7</b>Estupefacientes</button>
+        </div>
+        <button type="button" id="dwPantalla" class="dw-presentar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>Pantalla completa</span></button>
+      </div>
+      <div class="dw-filtros" id="dwFiltros" aria-label="Filtros del dashboard web" hidden>
+        <label for="dwAnio">Año<select id="dwAnio"></select></label>
+        <label for="dwDepto">Departamento<select id="dwDepto"></select></label>
+        <label for="dwCategoria">Categoría<select id="dwCategoria"></select></label>
+        <label for="dwDelito">Delito<select id="dwDelito"></select></label>
+        <button type="button" id="dwReset">Restablecer</button>
+        <output id="dwAlcance" aria-live="polite"></output>
+      </div>
+      <div class="dw-inicio" id="dwInicio" role="tabpanel" aria-labelledby="dwPagInicio">
+        <div class="dwi-texto">
+          <img src="assets/images/logo-principal.png" alt="Indecol, indicadores de delito en Colombia" width="838" height="252">
+          <span class="dwi-ceja">Tablero de indicadores</span>
+          <h3>Los delitos en Colombia, <em>en un solo lugar</em></h3>
+          <div class="dwi-intro">Explora los casos reportados a la Policía Nacional (SIEDCO) por año, departamento y categoría.</div>
+          <div class="dwi-botones">
+            <button type="button" class="dwi-principal" data-ir="tablero">Ver el tablero<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+            <button type="button" data-ir="powerbi">Dashboard Power BI</button>
+            <a href="#guia">Guía y glosario</a>
+          </div>
+        </div>
+        <figure class="dwi-mapa">
+          <div id="dwPortadaMapa"></div>
+          <figcaption>Toca un departamento para ver sus cifras</figcaption>
+        </figure>
+        <ul class="dwi-cifras" id="dwPortadaCifras"></ul>
+        <div class="dwi-categorias">
+          <h4>Empieza por una categoría</h4>
+          <div id="dwPortadaCategorias"></div>
+        </div>
+        <div class="dwi-pie" id="dwPortadaPie"></div>
+      </div>
+      <div class="dw-tablero" id="dwTablero" role="tabpanel" aria-labelledby="dwPagTablero" hidden>
+      <div class="dw-heroe">
+        <div class="dw-silueta" id="dwSilueta" aria-hidden="true"></div>
+        <div class="dw-total">
+          <span class="dw-rotulo">Casos reportados</span>
+          <strong id="dwVCasos">—</strong>
+          <small id="dwNCasos"></small>
+          <div class="dw-cambio" id="dwCambio"><span>Cambio anual</span><strong id="dwVCambio">—</strong><small id="dwNCambio"></small></div>
+        </div>
+        <ul class="dw-destacados">
+          <li class="dw-destacado">
+            <span class="dw-anillo" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle id="dwADelito" cx="22" cy="22" r="18" pathLength="100"/></svg><b id="dwPDelito"></b></span>
+            <span class="dw-rotulo" id="dwRDelito">Delito con más casos</span>
+            <strong id="dwVDelito">—</strong>
+            <small id="dwNDelito"></small>
+          </li>
+          <li class="dw-destacado">
+            <span class="dw-anillo" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle id="dwALugar" cx="22" cy="22" r="18" pathLength="100"/></svg><b id="dwPLugar"></b></span>
+            <span class="dw-rotulo" id="dwRLugar">Departamento con más casos</span>
+            <strong id="dwVLugar">—</strong>
+            <small id="dwNLugar"></small>
+          </li>
+        </ul>
+      </div>
+      <div class="dw-rejilla">
+        <section class="dw-caja dw-evolucion" aria-labelledby="dwTEvolucion">
+          <h3 id="dwTEvolucion">Evolución de casos por año</h3>
+          <span class="dw-sub" id="dwSEvolucion"></span>
+          <div id="dwEvolucion"></div>
+        </section>
+        <section class="dw-caja dw-delitos" aria-labelledby="dwTDelitos">
+          <h3 id="dwTDelitos">Delitos con más casos</h3>
+          <span class="dw-sub" id="dwSDelitos"></span>
+          <div id="dwDelitos"></div>
+        </section>
+        <section class="dw-caja dw-perfil" aria-labelledby="dwTPerfil">
+          <h3 id="dwTPerfil">Género y grupo de edad</h3>
+          <span class="dw-sub" id="dwSPerfil"></span>
+          <div id="dwPerfil"></div>
+        </section>
+        <section class="dw-caja dw-territorio" aria-labelledby="dwTMapa">
+          <h3 id="dwTMapa">Mapa de Colombia</h3>
+          <span class="dw-sub">Toca un departamento para filtrar; vuelve a tocarlo para ver todo el país.</span>
+          <div class="dw-mapa" id="dwMapa"></div>
+          <div class="dw-escala" aria-hidden="true">Menos casos<i></i>Más casos</div>
+        </section>
+        <section class="dw-caja dw-tabla" aria-labelledby="dwTTabla">
+          <h3 id="dwTTabla">Departamentos</h3>
+          <span class="dw-sub" id="dwSTabla"></span>
+          <div class="dw-scroll" id="dwTabla" tabindex="0" role="region" aria-labelledby="dwTTabla"></div>
+        </section>
+      </div>
+      <div class="dw-nota">Fuente: SIEDCO. Los casos incluyen resultados operativos, como capturas e incautación de armas de fuego. La incautación de estupefacientes se mide en toneladas y no suma casos.</div>
+      </div>
+      <div class="dwp" id="dwTiempo" role="tabpanel" aria-labelledby="dwPagTiempo" hidden>
+        <ul class="dwp-cifras" id="dwtCifras"></ul>
+        <div class="dwp-rejilla dwp-tiempo">
+          <section class="dw-caja dwp-a" aria-labelledby="dwtTLinea">
+            <h3 id="dwtTLinea">Casos mes a mes</h3>
+            <span class="dw-sub" id="dwtSLinea"></span>
+            <div class="dwp-cuerpo" id="dwtLinea"></div>
+          </section>
+          <section class="dw-caja dwp-b" aria-labelledby="dwtTCalor">
+            <h3 id="dwtTCalor">Mapa de calor por año y mes</h3>
+            <span class="dw-sub" id="dwtSCalor"></span>
+            <div class="dwp-cuerpo dw-scroll-x" id="dwtCalor"></div>
+          </section>
+          <section class="dw-caja dwp-c" aria-labelledby="dwtTDia">
+            <h3 id="dwtTDia">Día de la semana</h3>
+            <span class="dw-sub" id="dwtSDia"></span>
+            <div class="dwp-cuerpo" id="dwtDia"></div>
+          </section>
+        </div>
+        <div class="dw-nota">Con un departamento elegido, los meses y los días se calculan con los casos de ese departamento.</div>
+      </div>
+      <div class="dwp" id="dwModalidad" role="tabpanel" aria-labelledby="dwPagModalidad" hidden>
+        <ul class="dwp-cifras" id="dwmCifras"></ul>
+        <div class="dwp-rejilla dwp-modalidad">
+          <section class="dw-caja dwp-a" aria-labelledby="dwmTZona">
+            <h3 id="dwmTZona">Zona urbana o rural</h3>
+            <span class="dw-sub" id="dwmSZona"></span>
+            <div class="dwp-cuerpo" id="dwmZona"></div>
+          </section>
+          <section class="dw-caja dwp-b" aria-labelledby="dwmTSitio">
+            <h3 id="dwmTSitio">Tipo de sitio</h3>
+            <span class="dw-sub" id="dwmSSitio"></span>
+            <div class="dwp-cuerpo" id="dwmSitio"></div>
+          </section>
+          <section class="dw-caja dwp-c" aria-labelledby="dwmTArma">
+            <h3 id="dwmTArma">Arma o medio</h3>
+            <span class="dw-sub" id="dwmSArma"></span>
+            <div class="dwp-cuerpo" id="dwmArma"></div>
+          </section>
+          <section class="dw-caja dwp-d" aria-labelledby="dwmTExtra">
+            <h3 id="dwmTExtra">Tipo de bien o modalidad</h3>
+            <span class="dw-sub" id="dwmSExtra"></span>
+            <div class="dwp-cuerpo" id="dwmExtra"></div>
+          </section>
+        </div>
+        <div class="dw-nota">Con un departamento elegido, todo se calcula con los casos de ese departamento. Cada característica aparece cuando al menos el 60% de los casos de la selección la registra. La base no incluye la hora.</div>
+      </div>
+      <div class="dwp" id="dwMunicipios" role="tabpanel" aria-labelledby="dwPagMunicipios" hidden>
+        <ul class="dwp-cifras" id="dwuCifras"></ul>
+        <div class="dwp-rejilla dwp-municipios">
+          <section class="dw-caja dwp-a" aria-labelledby="dwuTCasos">
+            <h3 id="dwuTCasos">Municipios con más casos</h3>
+            <span class="dw-sub" id="dwuSCasos"></span>
+            <div class="dwp-cuerpo" id="dwuCasos"></div>
+          </section>
+          <section class="dw-caja dwp-b" aria-labelledby="dwuTTasa">
+            <h3 id="dwuTTasa">Tasa más alta según población</h3>
+            <span class="dw-sub" id="dwuSTasa"></span>
+            <div class="dwp-cuerpo" id="dwuTasa"></div>
+          </section>
+          <section class="dw-caja dwp-c" aria-labelledby="dwuTComparar">
+            <h3 id="dwuTComparar">Comparar municipios</h3>
+            <span class="dw-sub" id="dwuSComparar"></span>
+            <div class="dwp-cuerpo dw-comparar" id="dwuComparar"></div>
+          </section>
+        </div>
+        <div class="dw-nota">Población: proyecciones del DANE. Los registros sin municipio reportado no entran en esta página.</div>
+      </div>
+      <div class="dwp" id="dwComparativo" role="tabpanel" aria-labelledby="dwPagComparativo" hidden>
+        <ul class="dwp-cifras" id="dwvCifras"></ul>
+        <div class="dwp-rejilla dwp-comparativo">
+          <section class="dw-caja dwp-a" aria-labelledby="dwvTSube">
+            <h3 id="dwvTSube">Los delitos que más suben</h3>
+            <span class="dw-sub" id="dwvSSube"></span>
+            <div class="dwp-cuerpo" id="dwvSube"></div>
+          </section>
+          <section class="dw-caja dwp-b" aria-labelledby="dwvTBaja">
+            <h3 id="dwvTBaja">Los delitos que más bajan</h3>
+            <span class="dw-sub" id="dwvSBaja"></span>
+            <div class="dwp-cuerpo" id="dwvBaja"></div>
+          </section>
+          <section class="dw-caja dwp-c" aria-labelledby="dwvTAnios">
+            <h3 id="dwvTAnios">El mismo corte en cada año</h3>
+            <span class="dw-sub" id="dwvSAnios"></span>
+            <div class="dwp-cuerpo dw-grafico" id="dwvAnios"></div>
+          </section>
+          <section class="dw-caja dwp-d" aria-labelledby="dwvTTabla">
+            <h3 id="dwvTTabla">Cambio por departamento</h3>
+            <span class="dw-sub" id="dwvSTabla"></span>
+            <div class="dwp-cuerpo dw-scroll" id="dwvTabla"></div>
+          </section>
+        </div>
+        <div class="dw-nota">Con «Todos los años» se compara el último año con el anterior. Un año incompleto se compara solo con los mismos meses.</div>
+      </div>
+      <div class="dwp" id="dwEstupefacientes" role="tabpanel" aria-labelledby="dwPagEstupefacientes" hidden>
+        <ul class="dwp-cifras" id="dweCifras"></ul>
+        <div class="dwp-rejilla dwp-estupefacientes">
+          <section class="dw-caja dwp-a" aria-labelledby="dweTSerie">
+            <h3 id="dweTSerie">Toneladas por año</h3>
+            <span class="dw-sub" id="dweSSerie"></span>
+            <div class="dwp-cuerpo dw-grafico" id="dweSerie"></div>
+          </section>
+          <section class="dw-caja dwp-b" aria-labelledby="dweTSustancia">
+            <h3 id="dweTSustancia">Por sustancia</h3>
+            <span class="dw-sub" id="dweSSustancia"></span>
+            <div class="dwp-cuerpo" id="dweSustancia"></div>
+          </section>
+          <section class="dw-caja dwp-c" aria-labelledby="dweTDepto">
+            <h3 id="dweTDepto">Departamentos con más cantidad</h3>
+            <span class="dw-sub" id="dweSDepto"></span>
+            <div class="dwp-cuerpo" id="dweDepto"></div>
+          </section>
+          <section class="dw-caja dwp-d" aria-labelledby="dweTMuni">
+            <h3 id="dweTMuni">Municipios con más cantidad</h3>
+            <span class="dw-sub" id="dweSMuni"></span>
+            <div class="dwp-cuerpo" id="dweMuni"></div>
+          </section>
+        </div>
+        <div class="dw-nota">La incautación de estupefacientes se mide en cantidad (toneladas), no en casos: los filtros de departamento, categoría y delito no se aplican.</div>
+      </div>
+     </div>
     </div>
   </div>
 </section>
 
 <section class="pg dash" id="informe-r">
   <div class="blk analysis-page">
+    <div class="pg-cab">
+    <svg class="pg-cab-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 17v-4M12.5 17v-7M16 17v-2"/></svg>
     <span class="data-eyebrow">Análisis complementario · SIEDCO</span>
     <h2>Informe R</h2>
     <p>Consulta el análisis nacional de INDECOL: limpieza y exploración en R de los casos SIEDCO, de enero de 2020 a octubre de 2026. El informe incluye análisis territorial, temático y temporal.</p>
+    </div>
     <div class="rpubs-card">
       <div class="rpubs-content">
         <span class="rpubs-eyebrow">Publicación de RPubs · R</span>
@@ -340,7 +615,7 @@ try {
       <div class="rpubs-summary" aria-label="Cobertura del informe">
         <span>Periodo</span><strong>2020–2026</strong>
         <span>Casos SIEDCO</span><strong id="rpubsCases">Calculando…</strong>
-        <small>Datos hasta octubre de 2026 (mes incompleto)</small>
+        <small>Cifras de este cuadro y de los hallazgos: datos de Indecol hasta noviembre de 2026 (mes incompleto)</small>
       </div>
     </div>
     <p class="data-note">RPubs no permite incrustar esta publicación en la página; usa el botón para abrirla en una pestaña nueva.</p>
@@ -351,9 +626,12 @@ try {
 
 <section class="pg" id="historia-delictiva">
   <div class="blk analysis-page hd-page">
+    <div class="pg-cab">
+    <svg class="pg-cab-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 11-8.5 6M3 4v5h5M12 7.5V12l3.5 2"/></svg>
     <span class="data-eyebrow">Origen de las categorías · SIEDCO</span>
     <h2>Historia delictiva</h2>
     <p><strong>SIEDCO: de 18 a 34 delitos.</strong> El SIEDCO de la Policía Nacional pasó de 18 delitos de impacto (2010) a 34 delitos en su portal (2026): 17 se mantienen, 2 salen de dividir el secuestro, 10 son delitos nuevos y 5 son resultados operativos de la Policía, que aquí también se cuentan como delitos.</p>
+    </div>
     <ul class="hd-cifras data-animate">
       <li><span>Antes · 2010</span><b data-count-value="18">0</b><small>delitos de impacto publicados</small></li>
       <li><span>Ahora · 2026</span><b data-count-value="34">0</b><small>delitos en el portal SIEDCO</small></li>
@@ -370,7 +648,7 @@ try {
     </section>
     <section class="data-panel hd-ancla" id="hdSecDiagrama">
       <h3>Cómo se pasó de 18 a 34 delitos</h3>
-      <p>Cada línea une un delito de 2010 (izquierda) con los delitos actuales que se desprenden de él (derecha); los abanicos muestran de dónde salió cada delito nuevo. Los delitos que siguen igual y no tienen ramas van juntos en un bloque. Pasa el cursor o toca un delito para ver su norma, año y casos. Los botones de color filtran el diagrama.</p>
+      <p>Cada línea une un delito de 2010 (izquierda) con los delitos actuales que se desprenden de él (derecha); los abanicos muestran de dónde salió cada delito nuevo. Los delitos que siguen igual y no tienen ramas van juntos en un bloque. Junto a cada delito está su parte de los casos 2020–2026, y bajo cada delito de 2010, lo que suman sus ramas. Pasa el cursor o toca un delito para ver su norma, año y casos. Los botones de color filtran el diagrama.</p>
       <div class="hd-filtro" id="hdFiltro" role="group" aria-label="Filtrar el diagrama por tipo de cambio"></div>
       <p class="hd-columnas"><span>18 delitos de impacto (2010)</span><span>34 delitos del portal (2026)</span></p>
       <ul class="hd-mapa" id="hdMapa"></ul>
@@ -385,7 +663,7 @@ try {
     </section>
     <section class="data-panel" id="hdSecFamilias">
       <h3>Delitos por familia (bien jurídico)</h3>
-      <p>Agrupa los 34 delitos según lo que protege la ley. El patrimonio económico (13) y la violencia contra las personas (10) son las familias más grandes y suman 8 de los 16 delitos agregados.</p>
+      <p>Agrupa los 34 delitos según lo que protege la ley. El patrimonio económico (13) y la violencia contra las personas (10) son las familias más grandes y suman 8 de los 16 delitos agregados. A la derecha, la parte de los casos que reúne cada familia. <strong>Toca un color o el nombre de una familia</strong> para ver sus delitos.</p>
       <ul class="hd-leyenda" data-hd-leyenda></ul>
       <ul class="hd-familias" id="hdFamilias"></ul>
     </section>
@@ -431,17 +709,100 @@ try {
   </div>
 </section>
 
+<section class="pg" id="jovenes">
+  <div class="blk analysis-page jv-page">
+    <div class="pg-cab">
+    <svg class="pg-cab-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l5-6 4 3 7-9M15 8h5v5"/></svg>
+    <span class="data-eyebrow">Decide tu camino</span>
+    <h2>Jóvenes</h2>
+    <p>Datos, riesgos de hoy y a quién acudir, explicados sin rodeos. Esta sección no es para señalar a nadie: es para que conozcas tus derechos, evites problemas y sepas qué hacer si algo pasa.</p>
+    </div>
+    <div class="hd-indice" id="jvIndice" role="group" aria-label="Partes de la sección Jóvenes">
+      <button type="button" data-ir="jvDatos">En los datos</button><button type="button" data-ir="jvRiesgos">Riesgos de hoy</button><button type="button" data-ir="jvConsecuencias">Consecuencias</button><button type="button" data-ir="jvQuiz">¿Qué harías?</button><button type="button" data-ir="jvAyuda">Pedir ayuda</button><button type="button" data-ir="jvCaminos">Otros caminos</button>
+    </div>
+
+    <section class="data-panel hd-ancla" id="jvDatos">
+      <h3>Los jóvenes en los datos</h3>
+      <p>El SIEDCO clasifica a las personas en tres grupos de edad: adultos, jóvenes y menores. En los delitos, la edad es la de la <strong>víctima</strong>; en las capturas, la de la persona capturada.</p>
+      <div class="jv-grupo" role="group" aria-label="Grupo de edad">
+        <button type="button" data-grupo="jovenes" aria-pressed="true">Jóvenes</button><button type="button" data-grupo="menores" aria-pressed="false">Menores</button>
+      </div>
+      <ul class="jv-cifras" id="jvCifras"></ul>
+      <h4 class="jv-sub" id="jvBarrasTitulo">Delitos con más víctimas</h4>
+      <ol class="jv-barras" id="jvBarras"></ol>
+      <h4 class="jv-sub">Casos por año</h4>
+      <div class="jv-anios" id="jvAnios"></div>
+      <p class="data-note" id="jvNota"></p>
+      <p><a href="#tu-zona">Ver los datos de tu municipio en Tu zona →</a></p>
+    </section>
+
+    <section class="data-panel hd-ancla" id="jvRiesgos">
+      <h3>Riesgos de hoy</h3>
+      <p>Algunas trampas no parecen delitos al principio. Así funcionan y así te cuidas.</p>
+      <ul class="jv-riesgos">
+        <li><strong>Sextorsión</strong><span>Alguien consigue fotos o videos íntimos y amenaza con publicarlos si no pagas o envías más.</span><em>No pagues ni envíes nada más. Guarda los pantallazos, bloquea y denuncia en el CAI Virtual o en el 122. No es tu culpa.</em></li>
+        <li><strong>Prestar tu cuenta</strong><span>Te pagan por recibir una transferencia en tu cuenta o billetera digital y pasarla a otra.</span><em>Esa plata puede venir de estafas o extorsiones, y la cuenta está a tu nombre: puedes terminar investigado.</em></li>
+        <li><strong>Estafas en redes</strong><span>Empleos fáciles, ventas con precios demasiado buenos, premios o «inversiones» que piden un pago primero.</span><em>Desconfía de quien te apura o pide códigos y claves. Nunca compartas el código que te llega por mensaje.</em></li>
+        <li><strong>«Mandados» y reclutamiento</strong><span>Te ofrecen plata, ropa o respeto por llevar un paquete, vigilar una esquina o «hacer un favor».</span><em>Así empiezan el microtráfico y el reclutamiento. Si te presionan, no estás solo: llama al 141 o al 123.</em></li>
+        <li><strong>Armas</strong><span>Guardarle un arma a alguien, cargarla «por seguridad» o mostrarla en redes.</span><em>Portar un arma de fuego sin permiso es un delito, aunque no la uses ni sea tuya.</em></li>
+        <li><strong>Retos virales y difusión</strong><span>Retos que piden dañar cosas, agredir o grabar a alguien, y reenviar fotos o videos íntimos de otras personas.</span><em>Dañar bienes, agredir o difundir contenido íntimo de alguien puede ser delito. Si lo recibes, no lo reenvíes.</em></li>
+      </ul>
+    </section>
+
+    <section class="data-panel hd-ancla" id="jvConsecuencias">
+      <h3>Consecuencias reales</h3>
+      <p>Lo que pasa depende de la edad que tengas cuando ocurren los hechos.</p>
+      <ol class="hd-formas">
+        <li><strong>Desde los 18 años.</strong> Se aplica la justicia penal de adultos. Una condena queda como antecedente judicial y puede cerrarte puertas en empleos, visas y cargos públicos.</li>
+        <li><strong>De 14 a 17 años.</strong> Se aplica el Sistema de Responsabilidad Penal para Adolescentes (Ley 1098 de 2006). Las sanciones buscan educar y reparar, pero van desde reglas de conducta y servicio a la comunidad hasta la privación de la libertad en un centro especializado en los casos graves.</li>
+        <li><strong>Menores de 14 años.</strong> No son juzgados penalmente: el ICBF interviene para proteger sus derechos. Si un adulto te dice «hazlo tú, que a ti no te pasa nada», te está usando, y eso también es un delito suyo.</li>
+        <li><strong>A cualquier edad.</strong> Un proceso afecta a tu familia, tus estudios y tu tranquilidad, y a la víctima le deja un daño real. Pedir ayuda a tiempo siempre es mejor que esperar.</li>
+      </ol>
+      <p class="data-note">Información general para orientarte; no reemplaza la asesoría de un abogado o un defensor público.</p>
+    </section>
+
+    <section class="data-panel hd-ancla" id="jvQuiz">
+      <h3>¿Qué harías?</h3>
+      <p>Situaciones que le pasan a cualquiera. Elige una respuesta y mira por qué. Cada ronda trae 6 situaciones al azar de un banco de 40, y no se repiten hasta que hayas visto todas.</p>
+      <div class="jv-quiz" id="jvQuizCaja" aria-live="polite"></div>
+    </section>
+
+    <section class="data-panel hd-ancla" id="jvAyuda">
+      <h3>Pedir ayuda según tu situación</h3>
+      <p><strong>Si hay peligro inmediato, llama al 123.</strong> Elige lo que se parece a lo que estás viviendo.</p>
+      <div class="jv-rutas" role="tablist" aria-label="Situaciones">
+        <button type="button" role="tab" id="jvTabPaso" data-ruta="paso" aria-selected="true" aria-controls="jvRuta">Me pasó algo</button><button type="button" role="tab" id="jvTabPresion" data-ruta="presion" aria-selected="false" aria-controls="jvRuta" tabindex="-1">Me están presionando</button><button type="button" role="tab" id="jvTabCometi" data-ruta="cometi" aria-selected="false" aria-controls="jvRuta" tabindex="-1">Ya hice algo</button><button type="button" role="tab" id="jvTabAmigo" data-ruta="amigo" aria-selected="false" aria-controls="jvRuta" tabindex="-1">Quiero ayudar a alguien</button>
+      </div>
+      <div class="jv-ruta" id="jvRuta" role="tabpanel" aria-labelledby="jvTabPaso"></div>
+    </section>
+
+    <section class="data-panel hd-ancla" id="jvCaminos">
+      <h3>Otros caminos</h3>
+      <p>El tiempo libre y las ganas de salir adelante tienen opciones gratuitas o de bajo costo.</p>
+      <ul class="jv-riesgos jv-caminos">
+        <li><strong>Estudiar en el SENA</strong><span>Cursos cortos, técnicos y tecnólogos gratuitos, presenciales y virtuales.</span><em>Revisa la oferta y las fechas de inscripción en la página del SENA o en la sede de tu ciudad.</em><a href="https://www.sena.edu.co/" target="_blank" rel="noopener noreferrer">Ver la oferta del SENA ↗</a></li>
+        <li><strong>Emprender</strong><span>El SENA también acompaña ideas de negocio y tiene el Fondo Emprender para financiarlas.</span><em>Lleva tu idea al centro de emprendimiento del SENA más cercano: te ayudan a convertirla en un plan.</em><a href="https://www.fondoemprender.com/" target="_blank" rel="noopener noreferrer">Conocer el Fondo Emprender ↗</a></li>
+        <li><strong>Deporte y cultura</strong><span>Las alcaldías tienen escuelas deportivas, casas de la cultura y bibliotecas con actividades gratuitas.</span><em>Pregunta en la alcaldía o la casa de la cultura de tu municipio.</em></li>
+        <li><strong>Participar</strong><span>Cada municipio tiene un Consejo Municipal de Juventud y una plataforma de juventudes donde puedes proponer y votar.</span><em>Busca la oficina de juventud de tu alcaldía.</em></li>
+      </ul>
+    </section>
+  </div>
+</section>
+
 <section class="pg" id="guia">
   <div class="blk analysis-page">
+    <div class="pg-cab">
+    <svg class="pg-cab-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.6-5-2-8-1.5V19c3-.5 6-.1 8 1.5 2-1.6 5-2 8-1.5V4.5c-3-.5-6-.1-8 1.5zM12 6v14.5"/></svg>
     <span class="data-eyebrow">Ayuda para entender y actuar</span>
     <h2>Guía</h2>
     <p>Aquí encuentras a quién acudir si conoces o sufres un delito, qué significa cada término de Indecol y cómo se calculan las cifras.</p>
+    </div>
     <div class="hd-indice" id="gdIndice" role="group" aria-label="Partes de la guía">
       <button type="button" data-ir="gdDenuncia">Dónde denunciar</button><button type="button" data-ir="gdTerminos">Glosario</button><button type="button" data-ir="gdMetodo">Metodología</button>
     </div>
     <section class="data-panel hd-ancla" id="gdDenuncia">
       <h3>Dónde denunciar</h3>
-      <p><strong>Si hay peligro inmediato, llama al 123.</strong> Indecol no recibe denuncias: estos son los canales oficiales, revisados en noviembre de 2026. Toca una tarjeta para llamar o abrir el sitio.</p>
+      <p><strong>Si hay peligro inmediato, llama al 123.</strong> Indecol no recibe denuncias: estos son los canales oficiales, revisados en noviembre de 2026. Usa «Llamar» para abrir el marcador o «Sitio web» para ir a la página oficial.</p>
       <ul class="canales" id="gdCanales"></ul>
     </section>
     <section class="data-panel hd-ancla" id="gdTerminos">
@@ -455,9 +816,9 @@ try {
       <h3>Metodología y límites</h3>
       <h4>De dónde salen los datos</h4>
       <ul>
-        <li>Casos: base final del SIEDCO de la Policía Nacional, de enero de 2020 a octubre de 2026, con <span id="gdRegistros">—</span> registros que suman <span id="gdCasos">—</span> casos.</li>
+        <li>Casos: base final del SIEDCO de la Policía Nacional, de enero de 2020 a noviembre de 2026, con <span id="gdRegistros">—</span> registros que suman <span id="gdCasos">—</span> casos.</li>
         <li>Población: <a href="https://www.dane.gov.co/index.php/estadisticas-por-tema/demografia-y-poblacion/proyecciones-de-poblacion" target="_blank" rel="noopener noreferrer">proyecciones del DANE</a> por departamento y municipio, actualizadas el 30 de julio de 2025.</li>
-        <li>Mapa: Marco Geoestadístico Nacional 2018 del DANE.</li>
+        <li>Mapas: Marco Geoestadístico Nacional del DANE, versión 2018 para los departamentos y versión 2024 para los municipios de «Tu zona».</li>
       </ul>
       <h4>Cómo se calculan las cifras</h4>
       <ul>
@@ -465,8 +826,8 @@ try {
         <li>La incautación de estupefacientes no suma casos: se presenta en toneladas.</li>
         <li>Los registros sin municipio reportado suman en los totales, pero no entran en los conteos ni en los listados de municipios.</li>
         <li>La tasa es el promedio anual de casos por cada 100.000 habitantes: casos de los años completos divididos entre la población de esos mismos años.</li>
-        <li>La comparación del mismo periodo usa los meses de enero a septiembre, porque octubre de 2026 está incompleto.</li>
-        <li>En «¿Cómo, dónde y a quién?», cada característica aparece cuando al menos el 60 % de los casos la tiene. Los porcentajes se calculan sobre los casos con el dato.</li>
+        <li>La comparación del mismo periodo usa los meses de enero a octubre, porque noviembre de 2026 está incompleto.</li>
+        <li>En «¿Cómo, dónde y a quién?», cada característica aparece cuando al menos el 60% de los casos la tiene. Los porcentajes se calculan sobre los casos con el dato.</li>
       </ul>
       <h4>Lo que estas cifras no dicen</h4>
       <ul>
@@ -496,7 +857,19 @@ try {
 
 <template id="siteFooterTemplate">
   <footer class="site-footer">
-    <span class="site-footer-brand"><strong>Indecol</strong> · Indicadores delictivos en Colombia</span>
+    <div class="sf-principal">
+      <div class="sf-marca">
+        <img src="assets/images/logo-principal.png" alt="Indecol, indicadores de delito en Colombia" width="838" height="252" loading="lazy">
+        <div class="sf-frase">Datos claros para entender lo que pasa en Colombia.</div>
+      </div>
+      <div class="sf-programa">
+        <span class="sf-rotulo">Quiénes somos</span>
+        <strong>Técnico en Programación para Analítica de Datos</strong>
+        <div class="sf-fichas"><span class="sf-ficha">TAD-13</span><span class="sf-ficha">Ficha 3489367</span></div>
+      </div>
+    </div>
+    <div class="sf-base">
+    <span class="site-footer-brand">© 2026 <strong>Indecol</strong></span>
     <div class="site-footer-socials" role="group" aria-label="Redes sociales y repositorio">
       <a class="footer-social" href="https://www.instagram.com/indecol.col?rpxt=MXdnNWNhZGQ3eHZh" target="_blank" rel="noopener noreferrer" aria-label="Instagram de Indecol" title="Instagram">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1"></circle></svg>
@@ -508,21 +881,26 @@ try {
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.1c-3.3.7-4-1.4-4-1.4-.6-1.4-1.4-1.8-1.4-1.8-1.1-.8.1-.8.1-.8 1.2.1 1.8 1.3 1.8 1.3 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.4-5.5-6a4.7 4.7 0 0 1 1.3-3.3c-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2a4.7 4.7 0 0 1 1.3 3.3c0 4.7-2.8 5.7-5.5 6 .4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"></path></svg>
       </a>
     </div>
+    </div>
   </footer>
 </template>
 
-<script defer src="assets/data/catalogo.js"></script>
-<script defer src="assets/data/departamentos.js"></script>
-<script defer src="assets/data/incautaciones.js"></script>
-<script defer src="assets/data/historia.js"></script>
-<script defer src="assets/data/poblacion.js"></script>
-<script defer src="assets/data/comparativos.js"></script>
-<script defer src="assets/data/descargas.js"></script>
-<script defer src="js/historia.js"></script>
-<script defer src="js/mejoras.js"></script>
-<script defer src="js/guia.js"></script>
-<script defer src="js/app.js"></script>
-<script defer src="js/silabas.js"></script>
+<script defer src="assets/data/catalogo.js?v=20261204p"></script>
+<script defer src="assets/data/departamentos.js?v=20261204p"></script>
+<script defer src="assets/data/incautaciones.js?v=20261204p"></script>
+<script defer src="assets/data/historia.js?v=20261204p"></script>
+<script defer src="assets/data/poblacion.js?v=20261204p"></script>
+<script defer src="assets/data/comparativos.js?v=20261204p"></script>
+<script defer src="assets/data/descargas.js?v=20261204p"></script>
+<script defer src="js/historia.js?v=20261204p"></script>
+<script defer src="js/mejoras.js?v=20261204p"></script>
+<script defer src="assets/data/jovenes.js?v=20261204p"></script>
+<script defer src="js/guia.js?v=20261204p"></script>
+<script defer src="js/jovenes.js?v=20261204p"></script>
+<script defer src="js/app.js?v=20261204p"></script>
+<script defer src="js/dashboard.js?v=20261204p"></script>
+<script defer src="js/dashboard-paginas.js?v=20261204p"></script>
+<script defer src="js/silabas.js?v=20261204p"></script>
 <button class="chat-bubble" id="chatToggle" type="button" aria-label="Abrir el chat de datos" aria-expanded="false" aria-controls="chatPanel">
   <img src="assets/images/favicon.png" alt="">
   <span class="chat-badge" id="chatBadge" hidden></span>

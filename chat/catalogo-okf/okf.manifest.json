@@ -6,11 +6,11 @@
   "files": [
     {
       "path": "computaciones/total-cantidad-incautada.md",
-      "sha256": "1646bc3e59c3d297540ec80d225d12fe4e2df274c912e2bf48aad00787f2cba7"
+      "sha256": "bff9dc6cf42c333725bafe90b86f7ee445ea82e8e1894e841861879ffe116e67"
     },
     {
       "path": "computaciones/total-casos.md",
-      "sha256": "ff3ea93552aff22996e19cc41c1f8faa869c0b05d157f6c7a73d3bfeed890e6a"
+      "sha256": "59b2190a75727831313f31b69bd1586cd7e8bb0d84ae96174051c076d628c9d5"
     },
     {
       "path": "delitos/abigeato.md",
@@ -197,7 +197,7 @@
       "sha256": "44777195c6d2ca2684b79b9ecf5b3731b200c93b93cacad7ef0f9d3d6ccac42c"
     }
   ],
-  "issued_at": "2026-12-04T21:19:05Z",
+  "issued_at": "2026-12-04T21:35:37Z",
   "okf_version": "0.3",
   "provenance": {
     "issuer": "indecol.local",
@@ -209,6 +209,6 @@
     "alg": "Ed25519",
     "canonicalization": "json-sorted-compact",
     "key_id": "ed25519-cd98c736a492",
-    "sig": "ZcPCiDzkc3gpRVFGBsKQIrtfHezuSowhRcOvDkmtWG-BNmRco0ZrPOXAO8frdxZbi0F_gpZH8zXr5G6IvPb-Aw"
+    "sig": "DWb1wGcv_3-6Du2lL-XgcwksTWkBNBWx9CN7DWnej2LowbdkQyLLH6qvrIqvxSvI_EHbly9zeE06cNHrwiHSBw"
   }
 }
