@@ -2609,6 +2609,11 @@ const INTRO={desde:CATALOGO.years[0]||2020,total:CATALOGO.totalCases};
   const enviar = document.getElementById("chatSend");
   const cerrar = document.getElementById("chatClose");
   const estado = document.getElementById("chatEstado");
+  const micro = document.getElementById("chatMic");
+  const botonVoz = document.getElementById("chatVoz");
+  // Metodos de voz: se rellenan mas abajo. Se declaran aqui para poder
+  // llamarlos desde abrir/ocultar sin problemas de orden.
+  const Voz = {};
   if (!boton || !panel || !log || !form || !input || !enviar || !cerrar) return;
 
   const esc = valor => String(valor ?? "").replace(/[&<>"']/g, caracter => ({
@@ -2710,6 +2715,8 @@ const INTRO={desde:CATALOGO.years[0]||2020,total:CATALOGO.totalCases};
     boton.classList.remove("is-open");
     boton.setAttribute("aria-expanded", "false");
     boton.setAttribute("aria-label", "Abrir el chat de datos");
+    Voz.silenciar();
+    Voz.pararEscucha();
   };
 
   boton.addEventListener("click", () => (abierto ? ocultar() : abrir()));
@@ -2743,6 +2750,7 @@ const INTRO={desde:CATALOGO.years[0]||2020,total:CATALOGO.totalCases};
       }
       const datos = await respuesta.json();
       Pintar.mensaje(datos.respuesta || "No obtuve respuesta.", "is-bot", Pintar.detalle(datos));
+      Voz.leer(datos.respuesta);
       marcarEstado("Backend en línea", "is-ok");
     } catch (error) {
       quitarEscribiendo(espera);
@@ -2765,13 +2773,229 @@ const INTRO={desde:CATALOGO.years[0]||2020,total:CATALOGO.totalCases};
     }
   };
 
-  form.addEventListener("submit", evento => {
-    evento.preventDefault();
-    const pregunta = input.value.trim();
+  /* Manda una pregunta con el mismo camino que el formulario. */
+  const enviarTexto = texto => {
+    const pregunta = String(texto || "").trim();
     if (!pregunta) return;
+    // Si el bot esta respondiendo, la pregunta queda en el campo en vez de
+    // perderse: al final de una frase dictada no se puede volver a decir.
+    if (ocupado) {
+      input.value = pregunta;
+      return;
+    }
     input.value = "";
     enviarPregunta(pregunta);
+  };
+
+  form.addEventListener("submit", evento => {
+    evento.preventDefault();
+    enviarTexto(input.value);
   });
+
+  /* ---------------------------------------------------------------- */
+  /* Voz: microfono para preguntar y lectura de la respuesta           */
+  /* ---------------------------------------------------------------- */
+  /* Todo es del navegador (Web Speech API): no hay servicios externos
+     ni claves. Si el navegador no reconoce voz (Firefox, por ejemplo),
+     el boton del microfono se queda oculto y el chat sigue igual. */
+
+  const tieneSintesis = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+  const claseReconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  let vozActiva = true;      // el bot responde en voz alta
+  let colaVoz = [];          // frases pendientes de leer
+  let leyendo = false;       // hay una locucion en curso
+  let desbloqueada = false;  // ya se "despertó" la sintesis con un gesto
+
+  /* --- Salida: leer la respuesta --- */
+  /* La lista de voces se pide en el momento de hablar: algunos
+     navegadores las cargan despues, y asi se obtienen ya completas. */
+  const elegirVoz = () => {
+    if (!tieneSintesis) return null;
+    const voces = window.speechSynthesis.getVoices() || [];
+    const Colombian = voces.find(v => /^es[-_]CO/i.test(v.lang || ""));
+    if (Colombian) return Colombian;
+    const regional = voces.find(v => /^es[-_][A-Za-z]+/i.test(v.lang || ""));
+    if (regional) return regional;
+    return voces.find(v => /^es/i.test(v.lang || "")) || null;
+  };
+
+  /* Solo el texto de la respuesta: fuera bloques de codigo, filas de
+     tabla y el SQL, que se muestran aparte en el chat. */
+  const textoParaLeer = texto => {
+    let limpio = String(texto || "");
+    limpio = limpio.replace(/```[\s\S]*?```/g, " ");
+    limpio = limpio.replace(/^\s*\|.*$/gm, " ");
+    limpio = limpio.replace(/\bselect\b[\s\S]*?\bfrom\b[\s\S]*?(;|$)/gi, " ");
+    limpio = limpio.replace(/[*_`#>|]/g, " ");
+    return limpio.replace(/\s+/g, " ").trim();
+  };
+
+  /* Divide en frases cortas: algunos navegadores cortan las locuciones
+     largas y se pierde el final. Se corta igual que lo hace el resto del
+     sitio (dividirFrases): un punto solo corta si le sigue un espacio y
+     empieza una frase, de modo que el punto de los miles ("120.000")
+     no parte el numero. */
+  const dividirEnFrases = texto => {
+    const partes = [];
+    let acumulado = "";
+    const trozos = String(texto)
+      .split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿0-9])/)
+      .filter(trozo => trozo.trim());
+    for (const trozo of trozos) {
+      if ((acumulado + " " + trozo).trim().length > 220 && acumulado.trim()) {
+        partes.push(acumulado.trim());
+        acumulado = trozo;
+      } else {
+        acumulado = acumulado ? acumulado + " " + trozo : trozo;
+      }
+    }
+    if (acumulado.trim()) partes.push(acumulado.trim());
+    return partes;
+  };
+
+  const hablarSiguiente = () => {
+    if (!leyendo || !colaVoz.length) return;
+    const frase = colaVoz.shift();
+    const locucion = new SpeechSynthesisUtterance(frase);
+    locucion.lang = "es-CO";
+    const voz = elegirVoz();
+    if (voz) locucion.voice = voz;
+    locucion.rate = 1;
+    locucion.pitch = 1;
+    locucion.onend = () => hablarSiguiente();
+    locucion.onerror = () => hablarSiguiente();
+    try {
+      window.speechSynthesis.speak(locucion);
+    } catch (error) {
+      leyendo = false;
+    }
+  };
+
+  Voz.leer = texto => {
+    if (!tieneSintesis || !vozActiva) return;
+    const limpio = textoParaLeer(texto);
+    if (!limpio) return;
+    colaVoz = dividirEnFrases(limpio);
+    if (!colaVoz.length) return;
+    leyendo = true;
+    hablarSiguiente();
+  };
+
+  Voz.silenciar = () => {
+    colaVoz = [];
+    leyendo = false;
+    if (!tieneSintesis) return;
+    try {
+      window.speechSynthesis.cancel();
+    } catch (error) {
+      /* sin sintesis no hay nada que callar */
+    }
+  };
+
+  /* En algunos navegadores la sintesis no arranca hasta que el usuario
+     hace un gesto: se despierta con un clic. */
+  const despertarVoz = () => {
+    if (!tieneSintesis || desbloqueada) return;
+    desbloqueada = true;
+    try {
+      window.speechSynthesis.cancel();
+      const muda = new SpeechSynthesisUtterance("");
+      muda.volume = 0;
+      window.speechSynthesis.speak(muda);
+    } catch (error) {
+      /* da igual: la sintesis ya respondera al primer clic */
+    }
+  };
+
+  /* --- Boton de voz: silenciar o activar la lectura --- */
+  if (botonVoz && tieneSintesis) {
+    botonVoz.hidden = false;
+    const pintarVoz = () => {
+      botonVoz.classList.toggle("is-silenciada", !vozActiva);
+      botonVoz.setAttribute("aria-pressed", vozActiva ? "true" : "false");
+      botonVoz.setAttribute("aria-label", vozActiva ? "Silenciar la voz" : "Activar la voz");
+      botonVoz.title = vozActiva ? "Silenciar la voz" : "Activar la voz";
+    };
+    pintarVoz();
+    botonVoz.addEventListener("click", () => {
+      vozActiva = !vozActiva;
+      pintarVoz();
+      if (!vozActiva) Voz.silenciar();
+      else despertarVoz();
+    });
+  }
+
+  /* --- Entrada: microfono --- */
+  let reconocimiento = null;
+  if (micro && claseReconocimiento) {
+    micro.hidden = false;
+    reconocimiento = new claseReconocimiento();
+    reconocimiento.lang = "es-CO";
+    reconocimiento.continuous = false;
+    reconocimiento.interimResults = true;
+    reconocimiento.maxAlternatives = 1;
+
+    const marcarEscuchando = activo => {
+      micro.classList.toggle("is-escuchando", activo);
+      micro.setAttribute("aria-label", activo ? "Dejar de escuchar" : "Preguntar con la voz");
+      micro.title = activo ? "Dejar de escuchar" : "Preguntar con la voz";
+    };
+
+    reconocimiento.onresult = evento => {
+      let final = "";
+      let parcial = "";
+      for (let i = evento.resultIndex; i < evento.results.length; i++) {
+        const resultado = evento.results[i];
+        if (resultado.isFinal) final += resultado[0].transcript;
+        else parcial += resultado[0].transcript;
+      }
+      if (parcial) input.value = parcial;
+      if (final) {
+        marcarEscuchando(false);
+        enviarTexto(final);
+      }
+    };
+
+    reconocimiento.onerror = evento => {
+      marcarEscuchando(false);
+      const errores = {
+        "not-allowed": "No me diste permiso para usar el microfono.",
+        "service-not-allowed": "El navegador no permite usar el microfono aqui.",
+        "audio-capture": "No encontre ningun microfono conectado.",
+        "no-speech": "No escuche nada. Intentalo otra vez."
+      };
+      const mensaje = errores[evento.error] || "No pude escuchar tu voz.";
+      Pintar.mensaje(mensaje, "is-error");
+    };
+
+    reconocimiento.onend = () => marcarEscuchando(false);
+
+    micro.addEventListener("click", () => {
+      despertarVoz();
+      try {
+        if (micro.classList.contains("is-escuchando")) {
+          reconocimiento.stop();
+          return;
+        }
+        input.value = "";
+        reconocimiento.start();
+        marcarEscuchando(true);
+      } catch (error) {
+        marcarEscuchando(false);
+      }
+    });
+  }
+
+  Voz.pararEscucha = () => {
+    if (!reconocimiento) return;
+    try {
+      reconocimiento.abort();
+    } catch (error) {
+      /* ya estaba parado */
+    }
+    if (micro) micro.classList.remove("is-escuchando");
+  };
 
   /* Al abrir por primera vez, avisar si el backend no responde. */
   revisarBackend();

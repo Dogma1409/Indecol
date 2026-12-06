@@ -1593,6 +1593,27 @@ html.nos body>nav,html.nos body>.pg{visibility:hidden}
 
 .chat-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 
+/* Boton de microfono: entrada por voz. Se oculta si el navegador no
+   reconoce voz (Firefox); el chat sigue igual sin el. */
+.chat-mic{width:42px;height:42px;flex:none;padding:0;border:0;border-radius:50%;background:#ffffff1f;color:#F0E2CF;cursor:pointer;display:grid;place-items:center;transition:transform .2s,background .2s}
+.chat-mic[hidden]{display:none}
+.chat-mic svg{width:19px;height:19px;fill:currentColor}
+.chat-mic:hover{transform:scale(1.07);background:#ffffff2e}
+.chat-mic:focus-visible{outline:3px solid #F0E2CF;outline-offset:2px}
+.chat-mic.is-escuchando{background:#c0392b;color:#fff;animation:chatMicPulse 1.1s ease-in-out infinite}
+@keyframes chatMicPulse{0%,100%{box-shadow:0 0 0 0 #c0392b00}50%{box-shadow:0 0 0 7px #c0392b4d}}
+
+/* Boton de voz: silencia o activa la lectura de las respuestas. */
+.chat-voice{width:30px;height:30px;flex:none;border:0;border-radius:50%;background:#ffffff14;color:#F0E2CF;cursor:pointer;display:grid;place-items:center;transition:background .2s}
+.chat-voice[hidden]{display:none}
+.chat-voice svg{width:16px;height:16px;fill:currentColor}
+.chat-voice:hover{background:#ffffff26}
+.chat-voice:focus-visible{outline:2px solid var(--oro,#E6BF8B);outline-offset:2px}
+.chat-voice .ico-off{display:none}
+.chat-voice.is-silenciada .ico-on{display:none}
+.chat-voice.is-silenciada .ico-off{display:block}
+.chat-voice.is-silenciada{color:#F0E2CF70}
+
 @media(max-width:560px){
  .chat-bubble{right:14px;bottom:14px;width:54px;height:54px}
  .chat-bubble img{width:34px;height:34px}
