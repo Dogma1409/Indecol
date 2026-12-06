@@ -800,7 +800,11 @@ def preguntar(cuerpo: Pregunta) -> RespuestaChat:
         # Sin modelo no hay quien clasifique: se decide por palabras.
         tipo = "datos" if _pide_cifras(pregunta) else "conversacion"
         if tipo == "datos":
-            nota = mod_modelo.MENSAJE_STUB
+            # Si la clave sigue siendo la de ejemplo, el aviso utile es otro.
+            if mod_modelo.API_KEY == mod_modelo.CLAVE_DE_EJEMPLO:
+                nota = mod_modelo.MENSAJE_CLAVE_DE_EJEMPLO
+            else:
+                nota = mod_modelo.MENSAJE_STUB
     else:
         try:
             datos = _pedir_al_modelo(pregunta, CATALOGO, VALORES)

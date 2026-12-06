@@ -2,7 +2,7 @@
 
 Chatbot que responde preguntas sobre los datos delictivos de Colombia
 (SIEDCO 2020-2026) usando el **mismo** dataset que consume la web:
-`DataBase/hecho.csv` (4.362.104 registros, sin duplicados).
+`DataBase/hecho.csv` (4.410.301 registros, sin duplicados).
 
 ## La regla de oro
 
@@ -88,19 +88,44 @@ La validacion del SQL es **en codigo**, no se confia en el modelo:
 
 ## Configuracion
 
-Copia `.env.example` a `.env` y rellena la clave:
+### Desplegar con Gemini (2 pasos)
+
+1. Pega tu clave de Google AI Studio en `LLM_API_KEY`.
+2. Renombra `chat/.env.example` a `chat/.env`.
 
 ```bash
 cp chat/.env.example chat/.env
 ```
+
+Eso es todo. El `.env` ya trae la URL base de Gemini y el modelo, asi que
+queda asi:
+
+```ini
+LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+LLM_API_KEY=pega_aqui_tu_api_key
+LLM_MODEL=gemini-3.8-flash
+```
+
+`chat/.env` esta en `.gitignore`: **nunca se sube**.
+
+> Nota sobre el modelo: `gemini-2.5-flash` quedo obsoleto el 1 de diciembre
+> de 2026 y ahora las peticiones se redirigen a `gemini-3.5-flash-lite`.
+> Google recomienda `gemini-3.8-flash` para proyectos nuevos.
+
+> Nota sobre `LLM_MAX_TOKENS` y `LLM_REASONING_EFFORT`: en Gemini el limite
+> de tokens de salida **incluye** los tokens de pensamiento. Con `low` y
+> 4000 tokens hay sitio para el razonamiento y para la respuesta; si se
+> queda corto, el modelo responde con `finish_reason: length` y sin texto.
+
+### Con OpenRouter
+
+El `.env` tambien acepta cualquier proveedor compatible con OpenAI:
 
 ```ini
 LLM_BASE_URL=https://openrouter.ai/api/v1
 LLM_API_KEY=sk-or-v1-...
 LLM_MODEL=openai/gpt-oss-120b
 ```
-
-`chat/.env` esta en `.gitignore`: **nunca se sube**.
 
 > Nota sobre el modelo: el slug `openai/gpt-oss-120b:free` ya no existe en
 > OpenRouter (responde 404: "This model is unavailable for free"). El
@@ -241,7 +266,8 @@ INDECOL_EN_MEMORIA=0
 | `LLM_API_KEY` | *(vacia)* | Clave. Vacia = modo stub |
 | `LLM_MODEL` | `openai/gpt-oss-120b` | Modelo a consultar |
 | `LLM_TIMEOUT` | `60` | Segundos de espera al proveedor |
-| `LLM_MAX_TOKENS` | `1200` | Tokens maximos de la respuesta |
+| `LLM_MAX_TOKENS` | `1200` | Tokens maximos de la respuesta (en Gemini incluyen los de pensamiento) |
+| `LLM_REASONING_EFFORT` | *(vacia)* | Esfuerzo de razonamiento: `minimal`, `low`, `medium`, `high`. Vacia = no se envia |
 | `INDECOL_CATALOGO` | `chat/catalogo-okf` | Ruta del catalogo OKF firmado |
 | `INDECOL_BASE` | `DataBase/hecho.csv` | Ruta de la base (solo lectura) |
 | `INDECOL_EN_MEMORIA` | `1` | Cargar la base en memoria al arrancar |

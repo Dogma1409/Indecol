@@ -28,13 +28,28 @@ API_KEY = os.environ.get("LLM_API_KEY", "").strip()
 MODELO = os.environ.get("LLM_MODEL", "openai/gpt-oss-120b")
 TIMEOUT_S = int(os.environ.get("LLM_TIMEOUT", "60"))
 MAX_TOKENS = int(os.environ.get("LLM_MAX_TOKENS", "1200"))
+# Esfuerzo de razonamiento (minimal, low, medium, high). Solo se envia si
+# esta definido: en Gemini cuenta para los tokens de respuesta y conviene
+# bajarlo para que la respuesta quepa en LLM_MAX_TOKENS.
+REASONING_EFFORT = os.environ.get("LLM_REASONING_EFFORT", "").strip()
 
-EN_STUB = not API_KEY
+# Valor de ejemplo del .env.example. Si alguien renombra el ejemplo a .env y
+# se olvida de pegar su clave, esto se trata como "sin clave": el servidor
+# arranca en modo stub en vez de fallar en cada pregunta con un 400.
+CLAVE_DE_EJEMPLO = "pega_aqui_tu_api_key"
+
+EN_STUB = not API_KEY or API_KEY == CLAVE_DE_EJEMPLO
 
 MENSAJE_STUB = (
     "Modo stub: no hay LLM_API_KEY configurada, asi que no se consulto "
     "ningun modelo. La pregunta se entendio con el catalogo OKF como "
     "diccionario y la cifra salio de una consulta directa a la base."
+)
+
+MENSAJE_CLAVE_DE_EJEMPLO = (
+    "El archivo .env todavia trae la clave de ejemplo "
+    "('pega_aqui_tu_api_key'). Pega tu clave de Gemini en LLM_API_KEY "
+    "para que el chat use el modelo."
 )
 
 MENSAJE_LIMITE = (
@@ -74,13 +89,15 @@ def _cargar_dotenv(ruta: Path | None = None) -> None:
 def cargar_config() -> None:
     """Carga el .env y recalcula la configuracion global."""
     global BASE_URL, API_KEY, MODELO, EN_STUB, TIMEOUT_S, MAX_TOKENS
+    global REASONING_EFFORT
     _cargar_dotenv()
     BASE_URL = os.environ.get("LLM_BASE_URL", BASE_URL).rstrip("/")
     API_KEY = os.environ.get("LLM_API_KEY", "").strip()
     MODELO = os.environ.get("LLM_MODEL", MODELO)
     TIMEOUT_S = int(os.environ.get("LLM_TIMEOUT", str(TIMEOUT_S)))
     MAX_TOKENS = int(os.environ.get("LLM_MAX_TOKENS", str(MAX_TOKENS)))
-    EN_STUB = not API_KEY
+    REASONING_EFFORT = os.environ.get("LLM_REASONING_EFFORT", REASONING_EFFORT).strip()
+    EN_STUB = not API_KEY or API_KEY == CLAVE_DE_EJEMPLO
 
 
 def estado() -> dict[str, Any]:
@@ -105,6 +122,10 @@ def llamar_modelo(mensajes: list[dict[str, str]], temperatura: float = 0.0) -> R
         "temperature": temperatura,
         "max_tokens": MAX_TOKENS,
     }
+    # Solo se manda si esta definido. En Gemini cuenta para los tokens de
+    # salida: bajarlo deja que la respuesta quepa en MAX_TOKENS.
+    if REASONING_EFFORT:
+        payload["reasoning_effort"] = REASONING_EFFORT
     url = f"{BASE_URL}/chat/completions"
     datos = json.dumps(payload).encode("utf-8")
     peticion = urllib.request.Request(
