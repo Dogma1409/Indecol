@@ -56,6 +56,14 @@ PALABRAS_GENERICAS = {
 # Puntuacion minima para considerar que un delito encaja con la pregunta.
 UMBRAL_MINIMO = 50
 
+# Un termino GENERICO ("hurtos", "robos") no es un delito: es un grupo de
+# delitos que se suman. El grupo se decide por la palabra que lleva el
+# nombre oficial: HURTO son los seis delitos de hurto (a personas, a
+# comercio, a automotores, a motocicletas, a residencias y a entidades
+# financieras). Abigeato y Pirateria Terrestre son de la tematica de los
+# hurtos pero NO son hurtos, y no entran.
+CLAVE_GRUPO_HURTO = "HURTO"
+
 
 @dataclass
 class Concepto:
@@ -185,6 +193,20 @@ class Catalogo:
         # Desempate: a igual puntuacion, el nombre mas corto (mas especifico).
         puntajes.sort(key=lambda item: (-item[0], len(item[1].nombre)))
         return puntajes
+
+    # ------------------------------------------------------------------ #
+    def delitos_de_hurto(self) -> list[Delito]:
+        """Los delitos de hurto: los que llevan HURTO en el nombre oficial.
+
+        Se derivan del catalogo, no se escriben a mano: si la base cambia,
+        el grupo cambia con ella.
+        """
+        encontrados = [
+            delito
+            for delito in self.delitos.values()
+            if CLAVE_GRUPO_HURTO in normalize(delito.nombre).upper()
+        ]
+        return sorted(encontrados, key=lambda d: d.nombre)
 
     # ------------------------------------------------------------------ #
     def buscar_delito(self, texto: str) -> list[Delito]:
